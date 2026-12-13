@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>最後の巫女 オンライン卓</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#17161c;--fg:#ece8e1;--mut:#a29c92;--card:#221f27;--line:#3a3540;--acc:#c94a3d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;font-size:14px}
+button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:6px 12px;margin:2px;cursor:pointer}
+button.sub{background:#3b3644}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.lv{background:#2f3b33;padding:4px 8px}
+button.lv small{display:inline-block;margin-left:4px;color:#cfe;opacity:.8}
+input,select,textarea{font:inherit;background:#100f13;color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+input.num{width:3.4em}
+textarea{width:100%}
+.center{max-width:460px;margin:40px auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
+.card.wide{max-width:720px}
+h1 small{font-size:.5em;color:var(--mut)}
+.row{margin:10px 0}
+.note{color:var(--mut);font-size:12px}
+.code{font-family:monospace;font-size:1.2em;letter-spacing:.1em;color:#ffd27a}
+code{word-break:break-all;color:#ffd27a}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+table.seats{border-collapse:collapse;width:100%}
+table.seats td,table.seats th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+.filebtn{display:inline-block;background:#3b3644;border-radius:6px;padding:6px 12px;cursor:pointer}
+.filebtn input{display:none}
+header{display:flex;align-items:center;gap:10px;padding:4px 12px;background:#100f13;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header .sp{flex:1}
+main{display:flex;gap:12px;padding:10px;flex-wrap:wrap;align-items:flex-start}
+main.game{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(600px,1fr);gap:10px;padding:8px;align-items:start}
+@media (max-width:1250px){main.game{grid-template-columns:1fr}}
+.boardcol{position:sticky;top:0}
+#board{width:100%;height:auto;display:block;border-radius:6px;max-height:calc(100vh - 60px)}
+/* 盤面(座標は写真の画素単位なので文字も大きめ) */
+.vpc{fill:#f3eee1;stroke:#8f846d;stroke-width:3}.vpc.five{fill:#d8b77a}.vpc.cor{fill:#b9412f}
+.vpn{font-size:50px;font-weight:bold;text-anchor:middle;fill:#2a2420}.vpn.cor{fill:#fff}
+.ttline{fill:none;stroke:#1a1a1a;stroke-width:14}
+.ttc{fill:#f6f2e8;stroke:#1a1a1a;stroke-width:9}.ttc.zero{stroke-width:14}
+.ttn{font-size:54px;font-weight:bold;text-anchor:middle;fill:#1a1a1a}.ttn.zero{font-size:66px}
+.hexbg{stroke:#f2efe6;stroke-width:7}
+.honsha{fill:#2a2420;font-size:60px;font-weight:bold;text-anchor:middle}
+.stars{font-size:38px;text-anchor:middle}
+.cardicon{fill:#f5f1e6;stroke:#444;stroke-width:4}
+.lgbox{fill:#f0ece2;opacity:.93}.slotbox{fill:none;stroke:#e9e4d8;stroke-width:7;stroke-dasharray:28 18}
+.lgt{font-size:32px;fill:#2a2420}.lgt.b{font-weight:bold}.lgt.c{text-anchor:middle;fill:#eee;font-size:40px}
+.rnd{fill:#f6f2e8;stroke:#1a1a1a;stroke-width:8}.rnd.cur{fill:#ffd24d;stroke:#b31d1d;stroke-width:14}
+.rnd.onimg{fill:none;stroke:none}.rnd.onimg.cur{fill:none;stroke:#ffd24d;stroke-width:18}
+.rndt{font-size:84px;text-anchor:middle;font-weight:bold;fill:#1a1a1a;pointer-events:none}
+.cell .hit{fill:transparent;stroke:none}
+.cell.hl .hit{stroke:#7CFC9A;stroke-width:16;fill:rgba(124,252,154,.13);cursor:pointer}
+.cell.hl-purge .hit{stroke:#ffb347}.cell.hl-jump .hit{stroke:#7fd4ff}.cell.hl-kclear .hit{stroke:#ff6b6b}.cell.hl-kbuild .hit{stroke:#ffd27a}
+.cell.hl{cursor:pointer}
+.cell.hl-rep .hit{stroke:#ff9f43;fill:rgba(255,159,67,.18)}.cell.hl-rep2 .hit{stroke:#c77dff;fill:rgba(199,125,255,.2)}.cell.hl-rep3 .hit{stroke:#fff;fill:rgba(255,255,255,.12)}
+.cell.hl-rep,.cell.hl-rep2,.cell.hl-rep3{cursor:default}
+.cell.hl-rep .hllabel{fill:#ffb36b}.cell.hl-rep2 .hllabel{fill:#d9a8ff}
+.repbox{background:#fffaf0;color:#222;border:3px solid #e0a030;border-radius:10px;padding:10px 12px;margin-bottom:8px;box-shadow:0 0 16px #e0a03088}
+.rephd{display:flex;align-items:center;font-size:17px}
+.repdots{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.repdot{font-size:11px;padding:2px 6px;background:#eee;color:#555;border:1px solid #ccc}
+.repdot.on{background:#e0a030;color:#fff;border-color:#e0a030}
+.repbox h4{margin:4px 0;font-size:16px}
+.repbody p{margin:4px 0}.repbody .big{font-size:16px;font-weight:bold}
+.replist{margin:4px 0;padding-left:22px;line-height:1.9}
+.reptab{border-collapse:collapse;margin:4px 0}.reptab td,.reptab th{padding:2px 8px;border-bottom:1px solid #ddd;text-align:left}
+.stag{display:inline-block;border-left:8px solid var(--pc);padding:0 6px;background:#f3f3f3;border-radius:3px;font-weight:bold}
+.rtok{display:inline-block;width:14px;height:16px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);vertical-align:middle;margin:0 1px}
+.ok{color:#2f8f4e}
+.hllabel{fill:#7CFC9A;font-size:58px;font-weight:bold;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#000;stroke-width:10px}
+.tok{stroke:#111;stroke-width:5}
+.tokn{fill:#fff;font-size:44px;font-weight:bold;text-anchor:middle;paint-order:stroke;stroke:#000;stroke-width:9px;pointer-events:none}
+.shr circle{stroke:#fff;stroke-width:9}
+.shr{filter:drop-shadow(0 4px 6px #000a)}
+.pawn{pointer-events:none}.pawn circle{stroke:#fff;stroke-width:8}.pawn.cur circle{stroke:#ffe14d;stroke-width:14}
+.pawnt{fill:#fff;font-size:46px;text-anchor:middle;font-weight:bold;paint-order:stroke;stroke:#000;stroke-width:8px}
+.tmark{stroke:#fff;stroke-width:6}.tmark.cur{stroke:#ffe14d;stroke-width:12}.tmark.done{opacity:.45}
+.vmark{stroke:#fff;stroke-width:5}.vm100{font-size:34px;text-anchor:middle;fill:#fff;font-weight:bold}
+.bagline rect{fill:rgba(0,0,0,.62)}.bagline text{fill:#fff;font-size:50px;text-anchor:middle}
+.logbox{margin-top:6px;background:#100f13;border-radius:8px;padding:4px 8px}
+.logbox summary{cursor:pointer;color:var(--mut)}
+.log{height:220px;overflow:auto;font-size:12px;line-height:1.5}
+/* 右側 */
+.sidecol{min-width:0}
+.status{background:var(--card);border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:15px;border-left:6px solid #555}
+.status.mine{border-left-color:#7CFC9A;background:#203026}
+.status .day{display:inline-block;background:#ffd24d;color:#000;border-radius:4px;padding:0 6px;margin-right:6px;font-weight:bold}
+.panel{background:#24302a;border:1px solid #3e5a49;border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.panel.act{border:2px solid #7CFC9A}
+.panel.revp{background:#3a3220;border-color:#ffd24d}
+.ph{margin-bottom:6px}.bignum{font-size:1.5em;color:#7CFC9A}
+.drow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.poss{color:#d9a6ff}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:-1px}
+.tab{background:#2a2630;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;margin:0;padding:4px 10px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.3;border-top:4px solid var(--pc)}
+.tab.on{background:#efe6d2;color:#222}
+.tab small{font-size:11px;margin-left:2px}
+.tabinfo{font-size:11px;opacity:.85}
+.turnmark{background:#7CFC9A;color:#000;border-radius:3px;padding:0 4px;font-size:11px}
+/* キャラボード(実物の個人ボード風:市松の生成り地) */
+.cb{background:#efe6d2;color:#2a2420;border-radius:0 8px 8px 8px;border-top:6px solid var(--pc);padding:6px 8px 10px;
+ background-image:linear-gradient(45deg,#e6dbc3 25%,transparent 25%,transparent 75%,#e6dbc3 75%),linear-gradient(45deg,#e6dbc3 25%,transparent 25%,transparent 75%,#e6dbc3 75%);background-size:28px 28px;background-position:0 0,14px 14px}
+.cb .note{color:#6d6352}
+.cbh{display:flex;align-items:baseline;gap:8px;padding:2px 2px 6px}
+.cbh .nm{font-weight:bold;font-size:17px}.cbh .sp{flex:1}
+.cbh .big{font-size:18px;font-weight:bold;background:#fff8;border-radius:6px;padding:0 8px}
+.cbh .big small{font-size:12px}
+.cbbody{display:grid;grid-template-columns:minmax(290px,1fr) minmax(300px,1.15fr);gap:10px}
+.lbl{font-weight:bold;font-size:12px;margin:6px 0 2px;color:#5b4a36}
+.faith{display:flex;gap:3px;flex-wrap:wrap}
+.fc{width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #b9412f;color:#b9412f;font-weight:bold;font-size:12px;display:flex;align-items:center;justify-content:center}
+.fc.past{background:#f4d9d2}.fc.on{background:var(--pc);color:#fff;border-color:#222;transform:scale(1.15)}
+.cbrow{display:flex;gap:6px;margin-top:6px}
+.crest{flex:0 0 120px;background:#fff;border-radius:10px;padding:6px;text-align:center;border:1px solid #cbbfa6}
+.crestmark{width:64px;height:64px;border-radius:50%;margin:2px auto;color:#fff;font-size:34px;font-weight:bold;display:flex;align-items:center;justify-content:center;border:4px solid #222}
+.ccimg{width:100%;border-radius:6px}
+.cname{font-weight:bold;margin-top:2px}.cstart{font-size:11px;background:#ddd5c4;border-radius:6px;padding:3px;margin-top:3px}
+.possess{margin-top:4px;background:#5a2d82;color:#fff;border-radius:6px;padding:3px;font-size:12px}
+.cbcol{flex:1;min-width:0}
+.heart{background:#fff;border-radius:10px;padding:4px 8px;border:1px solid #cbbfa6}
+.heart .hv{font-size:20px;font-weight:bold;color:#222}
+.btok{display:inline-block;width:15px;height:17px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);margin:1px;vertical-align:middle}
+.btok.pp{width:19px;height:21px}
+.bt{display:inline-block;min-width:22px;text-align:center;border-radius:4px;margin:0 2px;color:#fff;font-weight:bold;text-shadow:0 0 2px #000}
+.pgrid{background:#fff;border-radius:8px;padding:3px;border:1px solid #cbbfa6}
+.prow{display:flex;gap:2px;margin:2px 0}
+.ps{flex:1;height:16px;border-radius:3px;background:color-mix(in srgb,var(--tc) 22%,#fff);border:1px solid color-mix(in srgb,var(--tc) 40%,#fff)}
+.ps.on{background:var(--tc);border-color:#222}
+.toriis{display:flex;gap:6px}
+.torii{width:38px;height:38px;border-radius:50%;background:#fff;border:2px solid #aaa;display:flex;align-items:center;justify-content:center;font-size:20px;filter:grayscale(1);opacity:.6}
+.torii.on{filter:none;opacity:1;border:none;background:none}
+.torii .shrchip{width:100%;height:100%}
+.shrchip{display:block;filter:drop-shadow(0 1px 3px #0009)}
+.shrchip.onslot{width:20px;height:20px;margin-left:auto;flex:0 0 auto}
+.shrov{pointer-events:none}
+.shrov .shrchip{width:100%;height:100%}
+.actopts{font-size:12px;margin:2px 0}
+table.acts{border-collapse:separate;border-spacing:2px;width:100%;margin-top:2px;table-layout:fixed}
+table.acts th:first-child{width:50px}
+table.acts th{font-size:12px}
+table.acts th.an{background:#c9a46a;color:#2a2420;border-radius:4px;padding:2px 4px;white-space:nowrap;text-align:left}
+.tor{font-size:10px}
+.clk{display:inline-block;width:20px;height:20px;border-radius:50%;background:#2a2420;color:#fff;line-height:20px}
+.ex{color:#c0392b;font-weight:bold}
+td.ac{background:#fbf8f0;border:1px solid #cbbfa6;border-radius:4px;text-align:center;height:38px;position:relative;font-size:13px;font-weight:bold;padding:1px 2px 10px;line-height:1.1}
+td.ac.pr .av{font-size:9.5px;font-weight:normal;display:block}
+td.ac.exc{background:#3b3360;color:#fff}
+td.ac.dis{opacity:.38}
+td.ac.ok{cursor:pointer;box-shadow:0 0 0 2px #2f8f4e inset}
+td.ac.ok:hover{background:#d9f5df}td.ac.exc.ok:hover{background:#544a8a}
+td.ac.sel{background:#ffd24d!important;color:#000}
+.at{position:absolute;right:2px;bottom:0;font-size:10px;font-weight:normal;opacity:.75}
+.detail{background:#fff;border:2px solid #2f8f4e;border-radius:8px;padding:6px 8px;margin-top:6px;font-size:13px}
+.detail .dh{font-weight:bold;margin-bottom:4px}
+.detail .popt{margin:3px 0}
+.detail button.lv{background:#2f6f45}
+.detail input,.detail select{background:#fff;color:#222;border-color:#aaa}
+.pay{display:inline-block;margin-right:8px}
+.passrow{margin-top:6px}
+table.bless{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed}
+table.bless th.blv{width:38px;background:#c9a46a;border-radius:4px;font-size:11px}
+.bk{font-size:18px;font-weight:bold}
+th.bhd{background:color-mix(in srgb,var(--tc) 75%,#000);color:#fff;border-radius:6px 6px 0 0;font-size:12px;padding:3px 2px}
+.bscale{display:flex;justify-content:center;gap:1px;margin-top:2px}
+.bscale span{font-size:9px;background:#0006;border-radius:50%;width:15px;height:15px;line-height:15px}
+.bscale span.on{background:#7CFC9A;color:#000;font-weight:bold}
+td.bcell{background:color-mix(in srgb,var(--tc) 30%,#fff);border-radius:5px;vertical-align:top;padding:3px;height:66px;position:relative;font-size:10.5px;line-height:1.25;border:2px solid transparent}
+td.bcell.got{background:color-mix(in srgb,var(--tc) 30%,#fff)}
+td.bcell.got{box-shadow:0 0 0 2px #2f8f4e inset}
+.gotmark{position:absolute;inset:auto 2px 2px 2px;background:var(--pc);color:#fff;border-radius:4px;text-align:center;font-weight:bold;font-size:11px}
+td.bcell.cand{border-color:#2f8f4e;cursor:pointer;box-shadow:0 0 8px #2f8f4e}
+td.bcell.cand:hover{background:#d9f5df}
+td.bcell.sel{border-color:#c0392b;background:#ffe9a8}
+td.bcell.offer{background:#fff;font-size:10px}
+.otitle{font-weight:bold;font-size:11px}
+.gems{display:flex;gap:1px;margin-bottom:2px;align-items:center;min-height:20px}
+.gem{display:inline-block;width:9px;height:11px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);border:0}
+.cards{margin:6px 0;font-size:12px}
+.mcard{display:inline-block;width:16px;height:22px;background:#fff;border:1px solid #555;border-radius:3px;text-align:center;font-size:10px;line-height:22px;margin-right:1px}
+.revs{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+.rcard{background:#fff7df;border:1px solid #c9a46a;border-radius:6px;padding:3px 5px;font-size:11px}
+.rcard.back{background:#6b5a48;color:#eee;text-align:center;line-height:40px}
+.rcard.done{background:#d9f5df;border-color:#2f8f4e}
+.rcard.notice{border:2px solid #c0392b}
+.rn{font-weight:bold}.rs{color:#6d6352;font-size:10px}
+/* 画像パックのキャラボード */
+.cb.img{padding:6px 6px 8px}
+.cbimgwrap{position:relative;line-height:0}
+.cbimg{width:100%;display:block;border-radius:6px}
+.ov{position:absolute;box-sizing:border-box;line-height:1.2}
+.ovc{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;border-radius:50%}
+.faithm{border:4px solid var(--pc);box-shadow:0 0 0 3px #fff,0 0 10px #000}
+.tokc{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);border-radius:0;box-shadow:none;outline:2px solid #000;filter:drop-shadow(0 0 2px #000)}
+.shrc{background:var(--pc);clip-path:polygon(50% 0,100% 40%,100% 100%,0 100%,0 40%);border-radius:0;filter:drop-shadow(0 0 3px #000)}
+.shrc.big{opacity:.92}
+.heartov{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;padding:3px 6px}
+.heartov .hb{display:flex;gap:0;flex-wrap:wrap;justify-content:flex-end;max-width:100%;background:#fffd;border-radius:5px;padding:1px 2px}.heartov .hb:empty{display:none}.heartov .hw{font-size:11px;font-weight:bold;background:#fffc;border-radius:4px;padding:0 4px;color:#222}
+.ccov{display:flex;align-items:center;justify-content:center}
+.ccov img{width:100%;height:100%;object-fit:contain;border-radius:6px;filter:drop-shadow(0 2px 4px #000a)}
+.possb{position:absolute;left:4%;right:4%;bottom:3%;background:#5a2d82e6;color:#fff;border-radius:6px;text-align:center;font-size:12px;padding:2px}
+.actov{border-radius:3px}
+.actov.dis{background:rgba(40,30,20,.45)}
+.actov.ok{box-shadow:0 0 0 3px #2fbf5e inset;cursor:pointer}
+.actov.ok:hover{background:rgba(124,252,154,.3)}
+.actov.sel{background:rgba(255,210,77,.55)!important;box-shadow:0 0 0 3px #c0392b inset}
+.actov .at{position:absolute;right:2px;bottom:1px;font-size:10px;background:#000c;color:#fff;border-radius:3px;padding:0 3px;line-height:1.3;opacity:1}
+.blov{border-radius:6px}
+.blov.cand{box-shadow:0 0 0 4px #2fbf5e inset,0 0 14px #2fbf5e;cursor:pointer;background:rgba(124,252,154,.18)}
+.blov.cand:hover{background:rgba(124,252,154,.35)}
+.blov.sel{box-shadow:0 0 0 5px #c0392b inset;background:rgba(255,210,77,.35)}
+.cbunder{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.cbu2{display:flex;gap:6px;align-items:flex-start}
+.mcardimg{width:22px;border-radius:2px;vertical-align:middle;margin-right:1px}
+button.mini{padding:1px 6px;font-size:11px;margin:2px 0 0}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:10;padding:10px}
+.overlay .card{max-height:90vh;overflow:auto}
+.resrow{padding:6px;border-bottom:1px solid var(--line)}
+.resrow.win{background:#3a3220}
+.help li{margin:4px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+.toast.show{opacity:1}
+@media (max-width:760px){.boardcol{position:static}}
+
+.passrow.confirm{background:#fff0e0;border:2px solid #e67e22;border-radius:8px;padding:6px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:#222}
+button.danger{background:#c0392b;color:#fff}
+.annbox{text-align:center;max-width:520px;animation:annpop .35s ease-out}
+@keyframes annpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.annitem{border:4px solid var(--pc);border-radius:12px;padding:14px;margin-bottom:12px;background:linear-gradient(#fffdf5,#fff3d6);color:#222}
+.annwho{font-size:20px;font-weight:bold;color:var(--pc);text-shadow:0 0 1px #000}.annwho small{font-size:13px;color:#555;text-shadow:none;margin-left:6px}
+.annhead{font-size:30px;font-weight:bold;letter-spacing:4px;margin:6px 0;color:#b8860b}
+.annname{font-size:22px;font-weight:bold}.anntext{font-size:17px;margin:6px 0}
+.annvp{font-size:26px;font-weight:bold;color:#c0392b}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ===== 最後の巫女 ルールエンジン(通信・画面から独立) =====
+(function (root) {
+'use strict';
+
+const COLORS = ['R', 'B', 'Y', 'P'];
+const RBY = ['R', 'B', 'Y'];
+const CNAME = { R: '赤', B: '青', Y: '黄', P: '紫' };
+const KANJI = ['', '壱', '弐', '参', '肆', '伍'];
+const LVNAME = l => (l === 5 ? 'EX' : 'Lv' + l);
+const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+const AXES = [[1, 0], [0, 1], [1, -1]];
+const RADIUS = 4;
+const CENTER = '0,0';
+
+const MOVE_POW = { 1: 1, 2: 2, 3: 4, 4: 6, 5: 10 };
+const BUILD_POW = { 1: 2, 2: 4, 3: 7, 4: 11, 5: Infinity };
+const OFFER_N = { 1: 1, 2: 2, 3: 4, 4: 6, 5: 10 };
+const FAITH_REQ = { 1: 1, 2: 2, 3: 4, 4: 6, 5: 10 };
+const BUILD_VP = { 1: 1, 2: 3, 3: 5 };
+const BLESS_BONUS = [0, 1, 2, 4, 6, 10];
+const PUR_CAP = 5;
+
+const CHARS = {
+  kirishima: { name: '霧島日向', short: '霧島', tol: 5, cap: 4, faith: 1,
+    start: '加護カード1枚+分社置き場+1',
+    l4: { R: '自分の分社に隣接するマスでも加護・祈祷・奉納ができる', B: '加護カードを3枚得る',
+          Y: '加護アクションで吸収済の穢れを浄化済として使える', P: '隣接1マスの穢れを消滅→自分と周囲7マスに最大4つまで建立' } },
+  hikawa: { name: '氷川美刀', short: '氷川', tol: 7, cap: 3, faith: 1,
+    start: '耐性値+2(7)',
+    l4: { R: '奉納で同色2個→2点、同色4個→5点も使える', B: '奉納で赤青黄を互いに代用できる',
+          Y: '奉納で吸収済の穢れを2個まで使える', P: '勝利点12点' } },
+  ise: { name: '伊勢妃華璃', short: '伊勢', tol: 5, cap: 3, faith: 1,
+    start: '赤青黄を1個ずつ浄化済に',
+    l4: { R: '移動と体内で紫を2パワーとして扱う', B: '移動中、隣接マスの穢れを移動せずに祓える',
+          Y: '移動パワー10で移動(時間なし)', P: '周囲6マスの穢れを全消滅、1個につき1点' } },
+  fushimi: { name: '伏見こん', short: '伏見', tol: 5, cap: 3, faith: 1,
+    start: '加護で紫1個を赤青黄1個ずつで支払える',
+    l4: { R: '体内で紫を1パワーとして扱う', B: '紫の穢れを2個浄化済に',
+          Y: '移動中、分社のあるマスから本社/分社へ1パワーで移動', P: '神が憑依(行動回数6)' } },
+  suwa: { name: '諏訪楓', short: '諏訪', tol: 5, cap: 3, faith: 4,
+    start: '信仰値+3(4から開始)',
+    l4: { R: 'レベル2マスへの建立で+6しない', B: '加護カード1枚+信仰値+3',
+          Y: '移動パワー+2(すべての移動)', P: '自分の分社1つにつき1点' } },
+};
+const CHAR_IDS = Object.keys(CHARS);
+
+const COMMON_BLESS = {
+  R: { 1: 'なし', 2: '耐性値+1', 3: '耐性値+2', 5: '勝利点5' },
+  B: { 1: 'なし', 2: '加護カード1枚+信仰値+1', 3: '加護カード1枚+信仰値+2', 5: '勝利点5' },
+  Y: { 1: 'なし', 2: '移動パワー2で移動', 3: '移動パワー4で移動', 5: '勝利点5' },
+  P: { 1: '神が憑依(2回)', 2: '神が憑依(3回)', 3: '神が憑依(4回)' },
+};
+function blessText(char, c, l) { return l === 4 ? CHARS[char].l4[c] : COMMON_BLESS[c][l]; }
+
+const REVS = [null,
+  { n: '其ノ壱', vp: 2, t: '1度の移動で穢れを5個以上吸収する' },
+  { n: '其ノ弐', vp: 2, t: '1度の移動で同じ色(赤青黄)の穢れを3個以上吸収する' },
+  { n: '其ノ参', vp: 2, t: '自分の分社を3社以上直列に建立する' },
+  { n: '其ノ肆', vp: 2, t: '自分の分社を4社で四角形(ひし形)に建立する' },
+  { n: '其ノ伍', vp: 2, t: '自分の分社を10社以上建立する' },
+  { n: '其ノ陸', vp: 2, t: '自分の分社をレベル3に建立する' },
+  { n: '其ノ漆', vp: 2, t: 'レベル4の赤の加護を得る' },
+  { n: '其ノ捌', vp: 2, t: 'レベル4の青の加護を得る' },
+  { n: '其ノ玖', vp: 2, t: 'レベル4の黄の加護を得る' },
+  { n: '其ノ拾', vp: 2, t: 'レベル3の紫の加護を得る' },
+  { n: '其ノ拾壱', vp: 2, t: '浄化済の穢れを15個以上所持する' },
+  { n: '其ノ拾弐', vp: 2, t: '信仰値を10にする' },
+  { n: '其ノ拾参', vp: 2, t: '1度の奉納で5点以上を得る' },
+  { n: '其ノ拾肆', vp: 2, t: '分社ボーナスを得る' },
+  { n: '其ノ拾伍', vp: 2, t: '自分の分社の周囲に穢れが1個もない' },
+  { n: '其ノ拾陸', vp: 3, t: '1度の移動で紫を含む4色の穢れを吸収する' },
+  { n: '其ノ拾漆', vp: 3, t: '自分の分社を4社以上直列に建立する' },
+  { n: '其ノ拾捌', vp: 3, t: '自分の分社を6社以上繋げて建立する' },
+  { n: '其ノ拾玖', vp: 3, t: '自分の分社を12社以上建立する' },
+  { n: '其ノ弐拾', vp: 3, t: '自分の分社をレベル3に2社建立する' },
+  { n: '其ノ弐拾壱', vp: 3, t: 'レベル5の赤の加護を得る' },
+  { n: '其ノ弐拾弐', vp: 3, t: 'レベル5の青の加護を得る' },
+  { n: '其ノ弐拾参', vp: 3, t: 'レベル5の黄の加護を得る' },
+  { n: '其ノ弐拾肆', vp: 3, t: 'レベル4の紫の加護を得る' },
+  { n: '其ノ弐拾伍', vp: 3, t: '1度の奉納で8点以上を得る' },
+];
+
+// ---------- 盤面 ----------
+const key = (q, r) => q + ',' + r;
+const parse = k => k.split(',').map(Number);
+function ring(q, r) { return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)); }
+function boardKeys() {
+  const out = [];
+  for (let r = -RADIUS; r <= RADIUS; r++)
+    for (let q = -RADIUS; q <= RADIUS; q++)
+      if (ring(q, r) <= RADIUS) out.push(key(q, r));
+  return out;
+}
+const ALL_KEYS = boardKeys();
+const NEIGH = {};
+for (const k of ALL_KEYS) {
+  const [q, r] = parse(k);
+  NEIGH[k] = DIRS.map(([dq, dr]) => key(q + dq, r + dr)).filter(n => ring(...parse(n)) <= RADIUS);
+}
+function cellLevel(q, r) {
+  const g = ring(q, r);
+  if (g === 0) return 0;
+  if (g < RADIUS) return 1;
+  const isCorner = DIRS.some(([dq, dr]) => q === dq * RADIUS && r === dr * RADIUS);
+  return isCorner ? 3 : 2;
+}
+const CARD_CELLS = new Set(DIRS.map(([dq, dr]) => key(dq * (RADIUS - 1), dr * (RADIUS - 1))));
+
+// ---------- 乱数 ----------
+function rnd(n) { return Math.floor(Math.random() * n); }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function bagTotal(s) { return s.bag.R + s.bag.B + s.bag.Y; }
+function drawBag(s) {
+  const t = bagTotal(s);
+  if (t <= 0) return null;
+  let x = rnd(t);
+  for (const c of RBY) { if (x < s.bag[c]) { s.bag[c]--; return c; } x -= s.bag[c]; }
+  return null;
+}
+function toSupply(s, c, n) { if (c !== 'P') s.bag[c] += n; } // 紫は無限扱い
+
+// ---------- 生成 ----------
+const SEAT_COLORS = ['red', 'blue', 'yellow', 'green'];
+const SEAT_CNAME = { red: '赤', blue: '青', yellow: '黄', green: '緑' };
+
+/* opts: { duo: bool, seats: [{char, label}] }  seats は席順(色順)。
+   duo の場合 seats は4つで、team: [0,1,1,0] (A:1・4番手, B:2・3番手)。
+   playOrder: 席インデックスの手番順(省略時ランダム、duoは 0,1,2,3) */
+function createGame(opts) {
+  const n = opts.seats.length;
+  const s = {
+    v: 1, duo: !!opts.duo, round: 1, over: false, result: null,
+    cells: {}, bag: { R: 50, B: 50, Y: 50 }, seats: [], stampCtr: 0,
+    pending: null, log: [], savior: null, turnNo: 0,
+    gid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+  };
+  for (const k of ALL_KEYS) {
+    const [q, r] = parse(k);
+    s.cells[k] = { lv: cellLevel(q, r), card: CARD_CELLS.has(k), R: 0, B: 0, Y: 0, P: 0, shrine: null };
+  }
+  for (const k of ALL_KEYS) {
+    const c = s.cells[k];
+    if (c.lv === 1) { const t = drawBag(s); if (t) c[t]++; }
+    else if (c.lv === 2) { for (let i = 0; i < 2; i++) { const t = drawBag(s); if (t) c[t]++; } }
+    else if (c.lv === 3) c.P = 2;
+  }
+  const revDeck = shuffle(Array.from({ length: 25 }, (_, i) => i + 1));
+  for (let i = 0; i < n; i++) {
+    const o = opts.seats[i];
+    const ch = CHARS[o.char];
+    const seat = {
+      i, color: SEAT_COLORS[i], char: o.char, label: o.label || '',
+      team: s.duo ? [0, 1, 1, 0][i] : i,
+      vp: 0, faith: ch.faith, body: { R: 0, B: 0, Y: 0, P: 0 }, pur: { R: 0, B: 0, Y: 0, P: 0 },
+      stock: 1, cap: ch.cap,
+      owned: { R: [false, false, false, false, false], B: [false, false, false, false, false], Y: [false, false, false, false, false], P: [false, false, false, false] },
+      cards: o.char === 'kirishima' ? 1 : 0, possess: 0, clock: 0, stamp: 0, pos: CENTER,
+      rev: revDeck.splice(0, 4).map(id => ({ id, done: false })),
+      flags: {}, vpLog: [],
+    };
+    if (o.char === 'ise') for (const c of RBY) { const t = drawBagColor(s, c); if (t) purAdd(s, seat, c); }
+    s.seats.push(seat);
+  }
+  const order = opts.playOrder || (s.duo ? [0, 1, 2, 3] : shuffle(Array.from({ length: n }, (_, i) => i)));
+  order.forEach((si, idx) => { s.seats[si].stamp = n - idx; });
+  s.stampCtr = n;
+  s.playOrder = order;
+  log(s, 'ゲーム開始。手番順: ' + order.map(i => seatName(s, i)).join(' → '));
+  return s;
+}
+function drawBagColor(s, c) { if (s.bag[c] > 0) { s.bag[c]--; return c; } return null; }
+
+// ---------- 小物 ----------
+function log(s, msg) { s.log.push({ r: s.round, m: msg }); if (s.log.length > 400) s.log.splice(0, s.log.length - 400); }
+function seatName(s, i) { const p = s.seats[i]; return SEAT_CNAME[p.color] + '・' + CHARS[p.char].short; }
+function addVP(s, p, n, why) { if (!n) return; p.vp += n; p.vpLog.push({ n, why }); }
+function hasL4(p, c) { return !!p.owned[c][3]; }
+function isChar(p, id) { return p.char === id; }
+function tolerance(p) {
+  let t = CHARS[p.char].tol + (p.owned.R[1] ? 1 : 0) + (p.owned.R[2] ? 2 : 0);
+  return Math.min(t, 10);
+}
+function pWeightBody(p) { if (isChar(p, 'fushimi') && hasL4(p, 'R')) return 1; if (isChar(p, 'ise') && hasL4(p, 'R')) return 2; return 3; }
+function pCostMove(p) { if (isChar(p, 'ise') && hasL4(p, 'R')) return 2; return 3; }
+function bodyWeight(p) { return p.body.R + p.body.B + p.body.Y + p.body.P * pWeightBody(p); }
+function cellTokens(c) { return c.R + c.B + c.Y + c.P; }
+function cellAbsorbCost(p, c) { return c.R + c.B + c.Y + c.P * pCostMove(p); }
+function cellBodyWeight(p, c) { return c.R + c.B + c.Y + c.P * pWeightBody(p); }
+function isAlly(s, a, b) { return a !== b && s.seats[a].team === s.seats[b].team; }
+function ownOrAlly(s, si, owner) { return owner !== null && (owner === si || isAlly(s, si, owner)); }
+function boardTokens(s) { let t = 0; for (const k of ALL_KEYS) t += cellTokens(s.cells[k]); return t; }
+function shrinesOf(s, si) { return ALL_KEYS.filter(k => s.cells[k].shrine === si); }
+function purTotal(p) { return p.pur.R + p.pur.B + p.pur.Y + p.pur.P; }
+// 浄化済は各色 PUR_CAP 個まで。満杯の色は浄化できない。
+// 祈祷で体内から浄化する場合は prayCheck で止める。袋から引いて浄化する場合(祈祷1B・自動浄化)は、満杯の色は袋に残る
+function purAdd(s, p, c) { if (p.pur[c] < PUR_CAP) { p.pur[c]++; return true; } toSupply(s, c, 1); return false; }
+function roundEnd(s) { return 24 * s.round; }
+function active(s, p) { return p.clock < roundEnd(s); }
+function currentSeat(s) {
+  if (s.over) return null;
+  let best = null;
+  for (const p of s.seats) {
+    if (!active(s, p)) continue;
+    if (!best || p.clock < best.clock || (p.clock === best.clock && p.stamp > best.stamp)) best = p;
+  }
+  return best ? best.i : null;
+}
+function markerBlocked(s, si, k) { // 他人のマーカーがいて止まれないか
+  if (k === CENTER) return false;
+  return s.seats.some(o => o.i !== si && o.pos === k);
+}
+function actionAllowedAt(s, si) { // 加護・祈祷・奉納ができる場所か
+  const p = s.seats[si];
+  if (p.pos === CENTER) return true;
+  if (ownOrAlly(s, si, s.cells[p.pos].shrine)) return true;
+  if (isChar(p, 'kirishima') && hasL4(p, 'R')) {
+    return NEIGH[p.pos].some(n => ownOrAlly(s, si, s.cells[n].shrine));
+  }
+  return false;
+}
+
+// ---------- 時間 ----------
+function timeCost(p, level, card) {
+  if (p.possess > 0) return 1;
+  if (card) return { 2: 1, 3: 2, 4: 3, 5: 4 }[level];
+  return level <= 4 ? level : null;
+}
+function timeCheck(s, si, level, card) {
+  const p = s.seats[si];
+  if (!(level >= 1 && level <= 5)) return 'レベルが不正です';
+  if (card && p.possess > 0) return '憑依中は加護カードを使いません';
+  if (card && p.cards < 1) return '加護カードがありません';
+  if (card && level === 1) return 'レベル1では加護カードを使えません';
+  if (level === 5 && !card && p.possess <= 0) return 'レベルEXには加護カードか神の憑依が必要です';
+  const t = timeCost(p, level, card);
+  if (s.round === 5 && p.clock + t > 120) return 'ラウンド5では時間トラックの0を越えられません';
+  return null;
+}
+
+// ---------- 建立 ----------
+function surroundPower(s, si, k) {
+  const p = s.seats[si];
+  const c = s.cells[k];
+  let pow = 0;
+  for (const n of NEIGH[k]) { const x = s.cells[n]; pow += x.R + x.B + x.Y + x.P * 3; }
+  if (c.lv === 2 && !(isChar(p, 'suwa') && hasL4(p, 'R'))) pow += 6;
+  if (c.lv === 3) pow += 9;
+  return pow;
+}
+function buildBaseCheck(s, si, k) { // (A)(B)(C) + 穢れなし
+  const p = s.seats[si];
+  const c = s.cells[k];
+  if (p.stock < 1) return '分社置き場に分社チップがありません';
+  if (c.lv === 0) return '本社マスには建立できません';
+  if (c.shrine !== null) return 'すでに分社があります';
+  if (cellTokens(c) > 0) return 'そのマスに穢れがあります';
+  if (!NEIGH[k].some(n => n === CENTER || s.cells[n].shrine !== null)) return '本社か分社に隣接していません';
+  return null;
+}
+function buildCheck(s, si, level) {
+  const p = s.seats[si];
+  const e = buildBaseCheck(s, si, p.pos);
+  if (e) return { err: e };
+  const need = surroundPower(s, si, p.pos);
+  if (level && BUILD_POW[level] < need) return { err: '建立パワーが足りません(必要 ' + need + ')', need };
+  return { err: null, need };
+}
+function minBuildLevel(need) { for (const l of [1, 2, 3, 4, 5]) if (BUILD_POW[l] >= need) return l; return 5; }
+function doBuild(s, si, k) {
+  const p = s.seats[si];
+  const c = s.cells[k];
+  c.shrine = si; p.stock--;
+  addVP(s, p, BUILD_VP[c.lv], '建立');
+  let extra = '';
+  if (c.card) { p.cards++; extra = '、加護カード+1'; }
+  log(s, seatName(s, si) + ' が ' + lvDesc(c.lv) + ' に分社を建立(+' + BUILD_VP[c.lv] + '点' + extra + ')');
+  if (ALL_KEYS.filter(x => s.cells[x].lv === 3).every(x => s.cells[x].shrine !== null)) flagEnd(s, si, 'すべてのレベル3マスに分社が建立されました');
+}
+function lvDesc(lv) { return lv === 0 ? '本社' : 'レベル' + lv + 'マス'; }
+
+// ---------- 移動 ----------
+function moveOptions(s) {
+  const pd = s.pending;
+  if (!pd || pd.kind !== 'move') return [];
+  const si = pd.seat, p = s.seats[si];
+  const left = pd.power - pd.used;
+  const tol = tolerance(p), bw = bodyWeight(p);
+  const out = [];
+  const here = s.cells[p.pos];
+  for (const n of NEIGH[p.pos]) {
+    const c = s.cells[n];
+    const cost = 1 + cellAbsorbCost(p, c);
+    if (cost > left) continue;
+    if (bw + cellBodyWeight(p, c) > tol) continue;
+    out.push({ type: 'step', to: n, cost, absorb: cellTokens(c) > 0 });
+  }
+  const jumps = new Set();
+  if (left >= 1) {
+    if (p.pos !== CENTER && ownOrAlly(s, si, here.shrine)) jumps.add(CENTER);
+    if (isChar(p, 'fushimi') && hasL4(p, 'Y') && here.shrine !== null) {
+      jumps.add(CENTER);
+      for (const k of ALL_KEYS) if (s.cells[k].shrine !== null && k !== p.pos) jumps.add(k);
+    }
+  }
+  for (const j of jumps) if (j !== p.pos && !out.some(o => o.to === j)) out.push({ type: 'jump', to: j, cost: 1, absorb: false });
+  if (isChar(p, 'ise') && hasL4(p, 'B')) {
+    for (const n of NEIGH[p.pos]) {
+      const c = s.cells[n];
+      if (cellTokens(c) === 0) continue;
+      const cost = cellAbsorbCost(p, c);
+      if (cost > left || bw + cellBodyWeight(p, c) > tol) continue;
+      out.push({ type: 'purge', to: n, cost, absorb: true });
+    }
+  }
+  return out;
+}
+function absorbCell(s, si, k, stats) {
+  const p = s.seats[si], c = s.cells[k];
+  const got = [];
+  for (const col of COLORS) {
+    if (c[col] > 0) { p.body[col] += c[col]; stats[col] += c[col]; got.push(CNAME[col] + c[col]); c[col] = 0; }
+  }
+  return got.join(' ');
+}
+function moveEndCheck(s) {
+  const pd = s.pending, p = s.seats[pd.seat];
+  if (pd.mustLeave && p.pos === pd.start) return '分社のないレベル3マスからは別のマスへ移動して終える必要があります';
+  if (markerBlocked(s, pd.seat, p.pos)) return '他のプレイヤーのいるマスでは移動を終えられません';
+  return null;
+}
+function startMove(s, si, power, main) {
+  const p = s.seats[si];
+  const c = s.cells[p.pos];
+  s.pending = { kind: 'move', seat: si, power, used: 0, start: p.pos, main, path: [p.pos],
+    mustLeave: c.lv === 3 && c.shrine === null, stats: { R: 0, B: 0, Y: 0, P: 0 } };
+}
+
+// ---------- 加護 ----------
+/* 支払い候補を列挙: {pur:{R,B,Y,P}, body:{R,B,Y,P}, desc} */
+function blessPayOptions(s, si, c, l) {
+  const p = s.seats[si];
+  const kirY = isChar(p, 'kirishima') && hasL4(p, 'Y');
+  const out = [];
+  const seen = new Set();
+  const push = (pur, body) => {
+    for (const x of COLORS) { if (pur[x] > p.pur[x] || body[x] > p.body[x]) return; }
+    const id = COLORS.map(x => pur[x]).join('') + '/' + COLORS.map(x => body[x]).join('');
+    if (seen.has(id)) return; seen.add(id);
+    const parts = [];
+    for (const x of COLORS) if (pur[x]) parts.push('浄化済' + CNAME[x] + pur[x]);
+    for (const x of COLORS) if (body[x]) parts.push('体内' + CNAME[x] + body[x]);
+    out.push({ pur, body, desc: parts.join(' + ') });
+  };
+  const z = () => ({ R: 0, B: 0, Y: 0, P: 0 });
+  if (c !== 'P') {
+    // c と 紫(代用) から l 個。霧島黄L4は体内も可
+    for (let a = 0; a <= l; a++) for (let b = 0; a + b <= l; b++) for (let d = 0; a + b + d <= l; d++) {
+      const e = l - a - b - d; // a:浄化済c b:浄化済P d:体内c e:体内P
+      if (!kirY && (d || e)) continue;
+      const pur = z(), body = z(); pur[c] = a; pur.P = b; body[c] = d; body.P = e;
+      push(pur, body);
+    }
+  } else {
+    const fus = isChar(p, 'fushimi');
+    for (let k = 0; k <= (fus ? l : 0); k++) { // k: 赤青黄セットで払う数
+      const rest = l - k;
+      for (let a = 0; a <= rest; a++) {
+        const e = rest - a; // a:浄化済P e:体内P
+        if (!kirY && e) continue;
+        // セットの各色は浄化済(霧島黄L4なら体内も)から
+        if (!kirY) {
+          const pur = z(), body = z(); pur.P = a; body.P = e; pur.R = k; pur.B = k; pur.Y = k;
+          push(pur, body);
+        } else {
+          for (let r1 = 0; r1 <= k; r1++) for (let b1 = 0; b1 <= k; b1++) for (let y1 = 0; y1 <= k; y1++) {
+            const pur = z(), body = z(); pur.P = a; body.P = e;
+            pur.R = r1; body.R = k - r1; pur.B = b1; body.B = k - b1; pur.Y = y1; body.Y = k - y1;
+            push(pur, body);
+          }
+        }
+      }
+    }
+  }
+  // 紫や体内の穢れを使わない払い方を先に(画面の初期選択になる)
+  const sub = o => (o.pur.P + o.body.P) * 10 + COLORS.reduce((t, x) => t + o.body[x], 0);
+  return out.sort((x, y) => sub(x) - sub(y));
+}
+function blessSlotCheck(s, si, c, l, actLevel) {
+  const p = s.seats[si];
+  if (!p.owned[c] || l < 1 || l > p.owned[c].length) return '加護マスが不正です';
+  if (p.owned[c][l - 1]) return 'その加護はすでに得ています';
+  if (p.faith < FAITH_REQ[l]) return '信仰値が足りません(' + FAITH_REQ[l] + '以上)';
+  if (actLevel !== undefined && actLevel !== l) return 'アクションのレベルは加護マスのレベルと同じにしてください';
+  if (p.stock >= p.cap) return '分社置き場に空きがありません';
+  if (blessPayOptions(s, si, c, l).length === 0) return '支払う穢れが足りません';
+  return null;
+}
+function payTokens(s, p, pay) {
+  for (const x of COLORS) {
+    if (pay.pur[x]) { p.pur[x] -= pay.pur[x]; toSupply(s, x, pay.pur[x]); }
+    if (pay.body[x]) { p.body[x] -= pay.body[x]; toSupply(s, x, pay.body[x]); }
+  }
+}
+function applyBless(s, si, c, l, wasPossessed) {
+  const p = s.seats[si];
+  p.owned[c][l - 1] = true; p.stock++;
+  const name = seatName(s, si);
+  log(s, name + ' が' + CNAME[c] + 'の加護' + KANJI[l] + 'を得た');
+  const possess = n => {
+    if (wasPossessed || p.possess > 0) { log(s, '(憑依中のため効果なし)'); return; }
+    p.possess = n; log(s, name + ' に神が憑依(行動回数' + n + ')');
+  };
+  const faith = n => { p.faith = Math.min(10, p.faith + n); };
+  if (l === 5) { addVP(s, p, 5, CNAME[c] + 'の加護伍'); return; }
+  if (c === 'P' && l <= 3) { possess([0, 2, 3, 4][l]); return; }
+  if (l === 2 || l === 3) {
+    if (c === 'B') { p.cards++; faith(l === 2 ? 1 : 2); }
+    if (c === 'Y') startMove(s, si, (l === 2 ? 2 : 4) + suwaBonus(p), false);
+    return;
+  }
+  if (l !== 4) return;
+  const ch = p.char;
+  if (c === 'B') {
+    if (ch === 'kirishima') p.cards += 3;
+    if (ch === 'fushimi') { purAdd(s, p, 'P'); purAdd(s, p, 'P'); }
+    if (ch === 'suwa') { p.cards++; faith(3); }
+  }
+  if (c === 'Y' && ch === 'ise') startMove(s, si, 10 + suwaBonus(p), false);
+  if (c === 'P') {
+    if (ch === 'hikawa') addVP(s, p, 12, '紫の加護肆');
+    if (ch === 'fushimi') possess(6);
+    if (ch === 'suwa') { const n = shrinesOf(s, si).length; addVP(s, p, n, '紫の加護肆'); log(s, name + ' 分社' + n + '社で+' + n + '点'); }
+    if (ch === 'ise') {
+      let n = 0;
+      for (const k of NEIGH[p.pos]) { const x = s.cells[k]; for (const col of COLORS) { n += x[col]; toSupply(s, col, x[col]); x[col] = 0; } }
+      addVP(s, p, n, '紫の加護肆'); log(s, name + ' 周囲の穢れ' + n + '個を消滅(+' + n + '点)');
+      if (boardTokens(s) === 0) flagEnd(s, si, '世界の穢れがすべて祓われました');
+    }
+    if (ch === 'kirishima') s.pending = { kind: 'kclear', seat: si };
+  }
+}
+function suwaBonus(p) { return isChar(p, 'suwa') && hasL4(p, 'Y') ? 2 : 0; }
+
+// ---------- 奉納 ----------
+function purpleBest(n) { const dp = [0]; for (let i = 1; i <= n; i++) { dp[i] = dp[i - 1] + 2; if (i >= 2) dp[i] = Math.max(dp[i], dp[i - 2] + 5); if (i >= 3) dp[i] = Math.max(dp[i], dp[i - 3] + 9); } return dp[n]; }
+function poolOptions(n, hikR) { // [ {v, singles} ]
+  const sizes = hikR ? [[5, 5], [3, 2], [4, 5], [2, 2]] : [[5, 5], [3, 2]];
+  const best = {}; // singles -> max v
+  const rec = (i, rem, v) => {
+    if (i === sizes.length) { if (best[rem] === undefined || best[rem] < v) best[rem] = v; return; }
+    const [sz, val] = sizes[i];
+    for (let k = 0; k * sz <= rem; k++) rec(i + 1, rem - k * sz, v + k * val);
+  };
+  rec(0, n, 0);
+  return Object.keys(best).map(x => ({ singles: +x, v: best[x] }));
+}
+function offerScore(p, cnt) {
+  const hikR = isChar(p, 'hikawa') && hasL4(p, 'R');
+  const hikB = isChar(p, 'hikawa') && hasL4(p, 'B');
+  const pools = hikB ? [cnt.R + cnt.B + cnt.Y] : [cnt.R, cnt.B, cnt.Y];
+  let best = 0;
+  const P = cnt.P;
+  const assign = (idx, arr, used) => {
+    if (idx === pools.length) {
+      // DP over pools
+      let dp = { 0: 0 };
+      arr.forEach((n) => {
+        const nd = {};
+        for (const sStr in dp) for (const o of poolOptions(n, hikR)) {
+          const sm = +sStr + o.singles, v = dp[sStr] + o.v;
+          if (nd[sm] === undefined || nd[sm] < v) nd[sm] = v;
+        }
+        dp = nd;
+      });
+      let m = 0; for (const sStr in dp) m = Math.max(m, dp[sStr] + Math.floor(+sStr / 2));
+      best = Math.max(best, m + purpleBest(P - used));
+      return;
+    }
+    for (let k = 0; used + k <= P; k++) assign(idx + 1, arr.concat(pools[idx] + k), used + k);
+  };
+  assign(0, [], 0);
+  return best;
+}
+
+// ---------- 祈祷 ----------
+const PRAY_DESC = {
+  '1A': '体内の赤/青/黄を1個浄化', '1B': '浄化済の紫1個で袋から3個を浄化済に',
+  '2A': '体内の紫を1個浄化', '2B': '信仰値+1',
+  '3A': '体内の穢れを好きな数だけ浄化', '3B': '分社置き場の分社チップを1枚箱に戻す',
+  '4A': '加護カード1枚', '4B': '信仰値+3', '5A': '勝利点2点',
+};
+function prayCheck(s, si, level, opt, arg) {
+  const p = s.seats[si];
+  const id = level + (level === 5 ? 'A' : opt);
+  switch (id) {
+    case '1A': if (!RBY.includes(arg) || p.body[arg] < 1) return '浄化する体内の赤/青/黄を選んでください'; if (p.pur[arg] >= PUR_CAP) return '浄化済の' + CNAME[arg] + 'が' + PUR_CAP + '個あるので浄化できません'; return null;
+    case '1B': if (p.pur.P < 1) return '浄化済の紫がありません'; if (bagTotal(s) === 0) return '穢れ袋が空です'; return null;
+    case '2A': if (p.body.P < 1) return '体内に紫の穢れがありません'; if (p.pur.P >= PUR_CAP) return '浄化済の紫が' + PUR_CAP + '個あるので浄化できません'; return null;
+    case '2B': case '4A': case '4B': case '5A': return null;
+    case '3A': {
+      if (!arg) return '浄化する穢れを選んでください';
+      let t = 0; for (const c of COLORS) { const v = arg[c] | 0; if (v < 0 || v > p.body[c]) return '体内の穢れの数を超えています'; if (p.pur[c] + v > PUR_CAP) return '浄化済の' + CNAME[c] + 'は' + PUR_CAP + '個までです(あと' + (PUR_CAP - p.pur[c]) + '個)'; t += v; }
+      if (t < 1) return '浄化する穢れを1個以上選んでください'; return null;
+    }
+    case '3B': if (p.stock < 1) return '分社置き場に分社チップがありません'; return null;
+  }
+  return '祈祷の選択が不正です';
+}
+function applyPray(s, si, level, opt, arg) {
+  const p = s.seats[si];
+  const id = level + (level === 5 ? 'A' : opt);
+  const name = seatName(s, si);
+  switch (id) {
+    case '1A': p.body[arg]--; purAdd(s, p, arg); log(s, name + ' が体内の' + CNAME[arg] + 'を浄化'); break;
+    case '1B': {
+      p.pur.P--; const got = [];
+      for (let i = 0; i < 3; i++) { const t = drawBag(s); if (!t) break; got.push(CNAME[t]); purAdd(s, p, t); }
+      log(s, name + ' が浄化済の紫を使い、袋から ' + got.join('・') + ' を浄化済に'); break;
+    }
+    case '2A': p.body.P--; purAdd(s, p, 'P'); log(s, name + ' が体内の紫を浄化'); break;
+    case '2B': p.faith = Math.min(10, p.faith + 1); log(s, name + ' 信仰値+1'); break;
+    case '3A': {
+      const parts = [];
+      for (const c of COLORS) { const v = arg[c] | 0; for (let i = 0; i < v; i++) { p.body[c]--; purAdd(s, p, c); } if (v) parts.push(CNAME[c] + v); }
+      log(s, name + ' が体内の ' + parts.join(' ') + ' を浄化'); break;
+    }
+    case '3B': p.stock--; log(s, name + ' が分社チップを1枚箱に戻した'); break;
+    case '4A': p.cards++; log(s, name + ' 加護カード+1'); break;
+    case '4B': p.faith = Math.min(10, p.faith + 3); log(s, name + ' 信仰値+3'); break;
+    case '5A': addVP(s, p, 2, '祈祷EX'); log(s, name + ' 勝利点+2'); break;
+  }
+}
+
+// ---------- 啓示 ----------
+function lineLen(set, k, ax) {
+  const [q, r] = parse(k);
+  let n = 1;
+  for (const sg of [1, -1]) { let i = 1; while (set.has(key(q + ax[0] * i * sg, r + ax[1] * i * sg))) { n++; i++; } }
+  return n;
+}
+/* 啓示カードの流れ
+   - 条件を達成すると、カードに notice(公開するかの確認待ち)が付く。プレイヤーは「公開」か「公開しない」を選ぶ
+   - 確認待ちの間はいつでも公開できる(達成した瞬間の宣言として扱う)
+   - 公開しないを選んだ後は、盤面・個人ボードで今も条件を満たしていると確認できるときだけ公開できる
+   - EVENT_REVS(1度の移動・1度の奉納・分社ボーナス)は後から確認できないので、公開しないを選んだら
+     同じ条件をもう一度達成するまで公開できない(達成すれば、また確認待ちになる)
+   - 最終得点計算では、公開できるカードはすべて自動で公開する */
+const EVENT_REVS = [1, 2, 13, 14, 16, 25];
+function revCheck(s, si, id) { // 今の盤面で条件を満たしているか(EVENT_REVS は常に false)
+  const p = s.seats[si];
+  const S = new Set(shrinesOf(s, si));
+  switch (id) {
+    case 1: case 2: case 16: case 13: case 25: case 14: return false;
+    case 3: case 17: { const need = id === 3 ? 3 : 4; for (const k of S) for (const ax of AXES) if (lineLen(S, k, ax) >= need) return true; return false; }
+    case 4: {
+      for (const a of S) for (const b of NEIGH[a]) if (S.has(b)) {
+        const common = NEIGH[a].filter(x => x !== b && NEIGH[b].includes(x));
+        if (common.length === 2 && common.every(x => S.has(x))) return true;
+      }
+      return false;
+    }
+    case 5: return S.size >= 10;
+    case 19: return S.size >= 12;
+    case 6: return [...S].some(k => s.cells[k].lv === 3);
+    case 20: return [...S].filter(k => s.cells[k].lv === 3).length >= 2;
+    case 7: return p.owned.R[3]; case 8: return p.owned.B[3]; case 9: return p.owned.Y[3];
+    case 10: return p.owned.P[2]; case 24: return p.owned.P[3];
+    case 21: return p.owned.R[4]; case 22: return p.owned.B[4]; case 23: return p.owned.Y[4];
+    case 11: return purTotal(p) >= 15;
+    case 12: return p.faith >= 10;
+    case 15: return S.size > 0 && [...S].every(k => NEIGH[k].every(n => cellTokens(s.cells[n]) === 0));
+    case 18: {
+      const seen = new Set();
+      for (const k of S) {
+        if (seen.has(k)) continue;
+        let n = 0; const st = [k]; seen.add(k);
+        while (st.length) { const x = st.pop(); n++; for (const y of NEIGH[x]) if (S.has(y) && !seen.has(y)) { seen.add(y); st.push(y); } }
+        if (n >= 6) return true;
+      }
+      return false;
+    }
+  }
+  return false;
+}
+function checkRevs(s) { // 盤面で確認できる条件を初めて満たしたら確認待ちにする
+  for (const p of s.seats) for (const r of p.rev) {
+    if (r.done || r.noticed || EVENT_REVS.includes(r.id)) continue;
+    if (revCheck(s, p.i, r.id)) { r.notice = true; r.noticed = true; }
+  }
+}
+function revEvent(s, p, id) { for (const r of p.rev) if (r.id === id && !r.done) r.notice = true; }
+function revAvailable(s, si, idx) {
+  const r = s.seats[si].rev[idx];
+  if (!r || r.done || !r.id) return false;
+  if (r.notice) return true;
+  if (EVENT_REVS.includes(r.id)) return false;
+  return revCheck(s, si, r.id);
+}
+function revealRev(s, si, idx, extra) {
+  const p = s.seats[si], r = p.rev[idx], d = REVS[r.id];
+  r.done = true; r.notice = false;
+  addVP(s, p, d.vp, '啓示' + d.n);
+  log(s, seatName(s, si) + ' が啓示「' + d.n + '」を公開(' + d.t + ')+' + d.vp + '点' + (extra || ''));
+  // 全員の画面で発表するための記録(番号つき・最新10件)
+  s.revSeq = (s.revSeq || 0) + 1;
+  (s.reveals = s.reveals || []).push({ no: s.revSeq, i: si, id: r.id, fin: !!extra });
+  if (s.reveals.length > 10) s.reveals.shift();
+}
+function revCommand(s, si, cmd) {
+  const p = s.seats[si]; const idx = cmd.rev | 0; const r = p.rev[idx];
+  if (!r || r.done) return 'その啓示カードは選べません';
+  if (cmd.t === 'reveal') {
+    if (!revAvailable(s, si, idx)) return '今は公開できません(盤面で条件を満たしていることを確認できません)';
+    revealRev(s, si, idx); return null;
+  }
+  if (!r.notice) return '確認待ちの啓示カードではありません';
+  r.notice = false; return null;
+}
+function moveRevEvents(s, si, st) {
+  const p = s.seats[si];
+  if (st.R + st.B + st.Y + st.P >= 5) revEvent(s, p, 1);
+  if (st.R >= 3 || st.B >= 3 || st.Y >= 3) revEvent(s, p, 2);
+  if (st.R && st.B && st.Y && st.P) revEvent(s, p, 16);
+}
+
+// ---------- 終了 ----------
+function flagEnd(s, si, why) {
+  if (s.endFlag) return;
+  s.endFlag = { seat: si, why };
+}
+function finishGame(s, why) {
+  s.over = true; s.pending = null;
+  log(s, '=== ゲーム終了:' + why + ' ===');
+  if (s.endFlag && s.endFlag.seat !== null && s.endFlag.seat !== undefined) {
+    const p = s.seats[s.endFlag.seat]; s.savior = p.i;
+    addVP(s, p, 5, '救世主ボーナス'); log(s, seatName(s, p.i) + ' 救世主ボーナス+5');
+  }
+  for (const p of s.seats) {
+    let b = 0;
+    for (const c of RBY) b += BLESS_BONUS[p.owned[c].filter(Boolean).length];
+    addVP(s, p, b, '加護ボーナス');
+    addVP(s, p, p.cards, '加護カード');
+  }
+  const counts = s.seats.map(p => shrinesOf(s, p.i).length);
+  const mx = Math.max(...counts);
+  if (mx > 0) s.seats.forEach(p => { if (counts[p.i] === mx) { addVP(s, p, 5, '分社マジョリティ'); revEvent(s, p, 14); } });
+  checkRevs(s);
+  for (const p of s.seats) p.rev.forEach((r, idx) => { if (revAvailable(s, p.i, idx)) revealRev(s, p.i, idx, '(最終得点)'); });
+  // 勝者
+  const groups = {};
+  for (const p of s.seats) {
+    const t = p.team;
+    if (!groups[t]) groups[t] = { team: t, vp: 0, savior: false, shrines: 0, seats: [] };
+    groups[t].vp += p.vp; groups[t].savior = groups[t].savior || s.savior === p.i; groups[t].shrines = Math.max(groups[t].shrines, counts[p.i]);
+    groups[t].seats.push(p.i);
+  }
+  const gl = Object.values(groups);
+  if (s.duo) gl.forEach(g => { g.shrines = Math.max(...g.seats.map(i => counts[i])); });
+  gl.sort((a, b) => b.vp - a.vp || (b.savior - a.savior) || b.shrines - a.shrines);
+  const top = gl[0];
+  const winners = gl.filter(g => g.vp === top.vp && g.savior === top.savior && g.shrines === top.shrines);
+  s.result = { groups: gl, winners: winners.map(g => g.team), counts };
+  log(s, '勝者: ' + winners.map(g => g.seats.map(i => seatName(s, i)).join('+')).join(' / '));
+}
+function endCheckAfter(s) {
+  if (s.endFlag && !s.over) finishGame(s, s.endFlag.why);
+}
+
+// ---------- フェイズ進行 ----------
+function invade(s, rec) {
+  const invaded = [];
+  const changeAll = (keys) => { rec.refill = true; for (const k of keys) { const n = transmute(s, k); if (n) rec.trans[k] = (rec.trans[k] || 0) + n; } };
+  for (const k of ALL_KEYS) {
+    const c = s.cells[k];
+    if (c.lv === 0) continue;
+    if (c.shrine !== null || c.P > 0 || cellTokens(c) >= 5 || s.seats.some(p => p.pos === k)) continue;
+    const n = c.lv === 1 ? 1 : 2;
+    for (let i = 0; i < n; i++) {
+      if (bagTotal(s) === 0) changeAll(invaded);
+      const t = drawBag(s); if (!t) break; c[t]++;
+      (rec.inv[k] = rec.inv[k] || { R: 0, B: 0, Y: 0 })[t]++;
+    }
+    invaded.push(k);
+  }
+}
+function transmute(s, k) {
+  const c = s.cells[k]; let n = 0;
+  while (c.R >= 1 && c.B >= 1 && c.Y >= 1) { c.R--; c.B--; c.Y--; s.bag.R++; s.bag.B++; s.bag.Y++; c.P++; n++; }
+  return n;
+}
+function orderedSeats(s) { return s.seats.slice().sort((a, b) => a.clock - b.clock || b.stamp - a.stamp); }
+// 終了フェイズ〜次の日の準備フェイズ。処理の内容は s.report に残し、画面で順に発表する
+function endPhase(s) {
+  log(s, '--- 終了フェイズ(' + KANJI[s.round] + '日目) ---');
+  const rec = { inv: {}, trans: {}, refill: false };
+  invade(s, rec);
+  let tm = 0;
+  for (const k of ALL_KEYS) { const n = transmute(s, k); if (n) { rec.trans[k] = (rec.trans[k] || 0) + n; } tm += n; }
+  const invN = Object.values(rec.inv).reduce((t, a) => t + a.R + a.B + a.Y, 0);
+  const tmAll = Object.values(rec.trans).reduce((t, v) => t + v, 0);
+  log(s, '穢れの侵食 +' + invN + '個、変質で紫 ' + tmAll + '個');
+  const purify = [];
+  for (const p of orderedSeats(s)) {
+    const n = shrinesOf(s, p.i).length; const got = [], back = [];
+    for (let i = 0; i < n; i++) { const t = drawBag(s); if (!t) break; (purAdd(s, p, t) ? got : back).push(t); }
+    purify.push({ i: p.i, n, got, back });
+    if (n) log(s, seatName(s, p.i) + ' 自動浄化: ' + (got.map(t => CNAME[t]).join('・') || 'なし') + (back.length ? '(上限のため袋へ: ' + back.map(t => CNAME[t]).join('・') + ')' : ''));
+  }
+  const day = s.round;
+  s.round++;
+  log(s, '=== ' + KANJI[s.round] + '日目 ===');
+  // 準備フェイズ:分社ボーナス
+  const counts = s.seats.map(p => shrinesOf(s, p.i).length);
+  const mx = Math.max(...counts); const bonus = [];
+  if (mx > 0) s.seats.forEach(p => {
+    if (counts[p.i] === mx) { p.faith = Math.min(10, p.faith + 1); bonus.push(p.i); revEvent(s, p, 14); log(s, seatName(s, p.i) + ' 分社ボーナス:信仰値+1'); }
+  });
+  s.report = {
+    no: (s.report ? s.report.no : 0) + 1, day, next: s.round,
+    inv: rec.inv, trans: rec.trans, refill: rec.refill, purify, counts, max: mx, bonus,
+    order: orderedSeats(s).map(p => p.i),
+    standing: s.seats.map(p => ({ i: p.i, vp: p.vp, faith: p.faith, shrines: counts[p.i], pur: purTotal(p) })),
+  };
+  checkRevs(s);
+}
+function advance(s) {
+  if (s.pending || s.over) return;
+  endCheckAfter(s);
+  if (s.over) return;
+  for (let guard = 0; guard < 10; guard++) {
+    if (currentSeat(s) !== null) return;
+    if (s.round >= 5) { finishGame(s, 'ラウンド5の活動フェイズが終了'); return; }
+    endPhase(s);
+  }
+}
+
+// ---------- 合法性の一覧(UI用) ----------
+function actionCheck(s, si, act, level, card) {
+  if (s.over) return 'ゲームは終了しています';
+  if (s.pending) return '処理中の行動があります';
+  if (currentSeat(s) !== si) return '手番ではありません';
+  const te = timeCheck(s, si, level, card); if (te) return te;
+  const p = s.seats[si];
+  if (['bless', 'pray', 'offer'].includes(act) && !actionAllowedAt(s, si)) return '本社か自分の分社のマスでのみ実行できます';
+  switch (act) {
+    case 'move': { // 0歩で終えて移動パワーを捨ててもよい。ただし分社のないレベル3マスからは必ず別のマスへ
+      const c = s.cells[p.pos];
+      if (!(c.lv === 3 && c.shrine === null)) return null;
+      const keep = s.pending; startMove(s, si, MOVE_POW[level] + suwaBonus(p), true);
+      const ok = moveOptions(s).length > 0; s.pending = keep;
+      return ok ? null : '分社のないレベル3マスからは別のマスへ移動する必要がありますが、移動できるマスがありません';
+    }
+    case 'build': return buildCheck(s, si, level).err;
+    case 'bless': {
+      for (const c of COLORS) if (level <= p.owned[c].length && !blessSlotCheck(s, si, c, level, level)) return null;
+      return p.stock >= p.cap ? '分社置き場に空きがありません' : '得られる加護がありません';
+    }
+    case 'pray': return null;
+    case 'offer': { const hy = isChar(p, 'hikawa') && hasL4(p, 'Y'); return (purTotal(p) > 0 || (hy && bodyTotal(p) > 0)) ? null : '浄化済の穢れがありません'; }
+  }
+  return '不明なアクション';
+}
+function bodyTotal(p) { return p.body.R + p.body.B + p.body.Y + p.body.P; }
+
+// ---------- コマンド適用 ----------
+/* 戻り値: エラー文字列 or null。s は破壊的に更新(呼び出し側で失敗時に巻き戻す) */
+function apply(s, si, cmd) {
+  if (s.over) return 'ゲームは終了しています';
+  const p = s.seats[si];
+  if (!p) return '席が不正です';
+  if (cmd.t === 'reveal' || cmd.t === 'revDecline') return revCommand(s, si, cmd); // 手番外でも可
+  const pd = s.pending;
+  if (pd) {
+    if (pd.seat !== si) return '他のプレイヤーの処理中です';
+    return applyPending(s, si, cmd);
+  }
+  if (currentSeat(s) !== si) return '手番ではありません';
+  const name = seatName(s, si);
+  if (cmd.t === 'pass') {
+    if (s.round === 5 && p.clock + 4 > 120) return 'ラウンド5ではこのパスはできません(「残りをすべてスキップ」を使ってください)';
+    p.clock += 4; p.stamp = ++s.stampCtr; p.pos = CENTER;
+    log(s, name + ' はアクションを行わず本社へ戻った(時間+4)');
+    s.turnNo++; advance(s); return null;
+  }
+  if (cmd.t === 'passAll') {
+    if (s.round !== 5) return 'ラウンド5でのみ選べます';
+    p.clock = 120; p.stamp = ++s.stampCtr; p.pos = CENTER;
+    log(s, name + ' は残りの手番をすべてスキップして本社へ戻った');
+    s.turnNo++; advance(s); return null;
+  }
+  if (cmd.t !== 'action') return '不明なコマンドです';
+  const { act, level } = cmd; const card = !!cmd.card;
+  const err = actionCheck(s, si, act, level, card); if (err) return err;
+  // 個別チェック
+  if (act === 'bless') {
+    const e = blessSlotCheck(s, si, cmd.c, cmd.l, level); if (e) return e;
+    const opts = blessPayOptions(s, si, cmd.c, cmd.l);
+    const pay = opts[cmd.pay | 0]; if (!pay) return '支払い方法を選んでください';
+  }
+  if (act === 'pray') { const e = prayCheck(s, si, level, cmd.opt, cmd.arg); if (e) return e; }
+  if (act === 'offer') {
+    const e = offerCheck(s, si, level, cmd.use); if (e) return e;
+  }
+  // 時間を進める
+  const wasPossessed = p.possess > 0;
+  const t = timeCost(p, level, card);
+  p.clock += t; p.stamp = ++s.stampCtr;
+  if (card) p.cards--;
+  const actName = { move: '移動', build: '建立', bless: '加護', pray: '祈祷', offer: '奉納' }[act];
+  log(s, name + ' 【' + actName + '】' + LVNAME(level) + (card ? '(加護カード使用)' : '') + (wasPossessed ? '(憑依中)' : '') + ' 時間+' + t);
+  if (wasPossessed) { p.possess--; if (p.possess === 0) log(s, name + ' の憑依が終了'); }
+  s.turnNo++;
+  switch (act) {
+    case 'move': startMove(s, si, MOVE_POW[level] + suwaBonus(p), true); break;
+    case 'build': doBuild(s, si, p.pos); break;
+    case 'bless': {
+      const pay = blessPayOptions(s, si, cmd.c, cmd.l)[cmd.pay | 0];
+      payTokens(s, p, pay); applyBless(s, si, cmd.c, cmd.l, wasPossessed); break;
+    }
+    case 'pray': applyPray(s, si, level, cmd.opt, cmd.arg); break;
+    case 'offer': {
+      const cnt = { R: 0, B: 0, Y: 0, P: 0 };
+      for (const c of COLORS) { cnt[c] = (cmd.use.pur[c] | 0) + (cmd.use.body[c] | 0); }
+      const vp = offerScore(p, cnt);
+      payTokens(s, p, { pur: cmd.use.pur, body: cmd.use.body });
+      addVP(s, p, vp, '奉納');
+      if (vp >= 5) revEvent(s, p, 13); if (vp >= 8) revEvent(s, p, 25);
+      log(s, name + ' が ' + COLORS.filter(c => cnt[c]).map(c => CNAME[c] + cnt[c]).join(' ') + ' を奉納(+' + vp + '点)');
+      break;
+    }
+  }
+  checkRevs(s);
+  advance(s);
+  return null;
+}
+function offerCheck(s, si, level, use) {
+  const p = s.seats[si];
+  if (!use || !use.pur || !use.body) return '奉納する穢れを選んでください';
+  let t = 0, bt = 0;
+  for (const c of COLORS) {
+    const a = use.pur[c] | 0, b = use.body[c] | 0;
+    if (a < 0 || b < 0 || a > p.pur[c] || b > p.body[c]) return '持っている数を超えています';
+    t += a + b; bt += b;
+  }
+  if (bt > 0 && !(isChar(p, 'hikawa') && hasL4(p, 'Y'))) return '吸収済の穢れは奉納に使えません';
+  if (bt > 2) return '吸収済の穢れは2個までです';
+  if (t < 1) return '奉納する穢れを1個以上選んでください';
+  if (t > OFFER_N[level]) return 'このレベルで奉納できるのは' + OFFER_N[level] + '個までです';
+  return null;
+}
+function applyPending(s, si, cmd) {
+  const pd = s.pending, p = s.seats[si];
+  const name = seatName(s, si);
+  if (pd.kind === 'move') {
+    if (cmd.t === 'step') {
+      const o = moveOptions(s).find(x => x.to === cmd.to && (!cmd.type || x.type === cmd.type));
+      if (!o) return 'そこへは移動できません';
+      pd.used += o.cost;
+      let got = '';
+      if (o.type === 'purge') { got = absorbCell(s, si, o.to, pd.stats); log(s, name + ' が隣接マスの穢れを祓った(' + got + ')'); }
+      else {
+        if (o.absorb) got = absorbCell(s, si, o.to, pd.stats);
+        p.pos = o.to; pd.path.push(o.to);
+      }
+      if (boardTokens(s) === 0) {
+        moveRevEvents(s, si, pd.stats);
+        flagEnd(s, si, '世界の穢れがすべて祓われました');
+        log(s, name + ' の移動:' + pd.path.length + 'マス、パワー' + pd.used + '/' + pd.power);
+        s.pending = null; checkRevs(s); advance(s); return null;
+      }
+      return null;
+    }
+    if (cmd.t === 'endMove') {
+      const e = moveEndCheck(s); if (e) return e;
+      moveRevEvents(s, si, pd.stats);
+      const st = pd.stats; const ab = COLORS.filter(c => st[c]).map(c => CNAME[c] + st[c]).join(' ');
+      log(s, name + ' の移動終了(パワー' + pd.used + '/' + pd.power + (ab ? '、吸収 ' + ab : '') + ')');
+      s.pending = null; checkRevs(s); advance(s); return null;
+    }
+    return '移動中です';
+  }
+  if (pd.kind === 'kclear') {
+    if (cmd.t !== 'kclear') return '穢れを消すマスを選んでください';
+    if (!NEIGH[p.pos].includes(cmd.cell)) return '隣接するマスを選んでください';
+    const x = s.cells[cmd.cell]; let n = 0;
+    for (const col of COLORS) { n += x[col]; toSupply(s, col, x[col]); x[col] = 0; }
+    log(s, name + ' が隣接マスの穢れ' + n + '個を消滅');
+    if (boardTokens(s) === 0) flagEnd(s, si, '世界の穢れがすべて祓われました');
+    s.pending = { kind: 'kbuild', seat: si, left: 4, center: p.pos };
+    return null;
+  }
+  if (pd.kind === 'kbuild') {
+    if (cmd.t === 'kbuild') {
+      const ok = kbuildOptions(s).includes(cmd.cell); if (!ok) return 'そのマスには建立できません';
+      doBuild(s, si, cmd.cell); pd.left--;
+      if (pd.left <= 0 || kbuildOptions(s).length === 0) { s.pending = null; checkRevs(s); advance(s); }
+      return null;
+    }
+    if (cmd.t === 'kbuildEnd') { s.pending = null; checkRevs(s); advance(s); return null; }
+    return '建立するマスを選ぶか、終了してください';
+  }
+  return '処理できないコマンドです';
+}
+function kbuildOptions(s) {
+  const pd = s.pending; if (!pd || pd.kind !== 'kbuild' || pd.left <= 0) return [];
+  return [pd.center, ...NEIGH[pd.center]].filter(k => !buildBaseCheck(s, pd.seat, k));
+}
+
+// ---------- 公開用ビュー ----------
+function viewFor(s, seatsVisible) {
+  const v = JSON.parse(JSON.stringify(s));
+  for (const p of v.seats) if (!seatsVisible.includes(p.i)) p.rev = p.rev.map(r => (r.done ? r : { id: null, done: false }));
+  return v;
+}
+
+const API = {
+  COLORS, RBY, CNAME, KANJI, LVNAME, CHARS, CHAR_IDS, REVS, ALL_KEYS, NEIGH, CENTER, CARD_CELLS, SEAT_COLORS, SEAT_CNAME,
+  MOVE_POW, BUILD_POW, OFFER_N, FAITH_REQ, PRAY_DESC, PUR_CAP, BUILD_VP,
+  parse, key, createGame, apply, currentSeat, moveOptions, moveEndCheck, kbuildOptions, blessPayOptions, blessSlotCheck,
+  buildCheck, minBuildLevel, surroundPower, actionCheck, timeCheck, timeCost, tolerance, bodyWeight, offerScore, offerCheck,
+  prayCheck, actionAllowedAt, revAvailable, EVENT_REVS, seatName, shrinesOf, boardTokens, viewFor, blessText, purTotal, suwaBonus, isAlly, roundEnd,
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Rules = API;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+// ===== 通信(PeerJS / WebRTC)と画面 =====
+(function () {
+'use strict';
+const R = window.Rules;
+const PREFIX = 'saigo-miko-room-';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 保存できない環境 */ } },
+};
+const rid = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+let myToken = store.get('miko_token'); if (!myToken) { myToken = rid(16); store.set('miko_token', myToken); }
+const HEX = { red: '#d9534f', blue: '#3f7fd9', yellow: '#e0b62e', green: '#3fa45b' };
+const TOK = { R: '#e04848', B: '#3d6fe0', Y: '#e8c530', P: '#9b4fd1' };
+const DIRNAME = ['右', '右上', '左上', '左', '左下', '右下'];
+
+// ---------------- 状態 ----------------
+const pack = { loaded: false, board: null, chars: {} }; // 画像パック(各自のブラウザ内だけで使う)
+const net = { role: null, peer: null, conns: {}, hostConn: null, code: null, status: '' };
+const H = { members: {}, lobby: null, game: null, history: [] }; // ホストのみ
+let view = null; // 画面に描く内容 {lobby, members, game, canUndo, you}
+const ui = { sel: null, viewSeat: null, logOpen: false, revDecline: null, useCard: false, bless: null, blessPay: 0, offer: null, pray1: 'R', pray3: null, panel: null, toast: '' };
+
+// ---------------- 共通 ----------------
+function iceServers() {
+  const raw = store.get('miko_ice');
+  if (raw) { try { const a = JSON.parse(raw); if (Array.isArray(a) && a.length) return a; } catch (e) { /* 無視 */ } }
+  return [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
+}
+function toast(msg) {
+  ui.toast = msg; const el = $('#toast'); if (!el) return;
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3500);
+}
+function inviteUrl() { return location.href.split('#')[0] + '#' + (net.code || ''); }
+function peerOpts() { return Object.assign({ config: { iceServers: iceServers() }, debug: 1 }, window.MIKO_PEER_OPTS || {}); }
+function myName() { return ($('#nameInput') && $('#nameInput').value.trim()) || store.get('miko_name') || 'プレイヤー'; }
+
+// ---------------- ホスト ----------------
+function defaultLobby() { return { duo: false, count: 4, seats: [0, 1, 2, 3].map(() => ({ ctrl: null, char: 'random' })) }; }
+function startHost(local) {
+  const name = myName(); store.set('miko_name', name);
+  net.role = 'host';
+  H.members = {}; H.members[myToken] = { name, online: true, self: true };
+  H.lobby = defaultLobby(); H.lobby.seats[0].ctrl = myToken;
+  if (local) H.lobby.seats.forEach(x => { x.ctrl = myToken; });
+  H.game = null; H.history = [];
+  if (local) { net.code = '(通信なし)'; net.status = 'ひとりで試すモード'; hostBroadcast(); return; }
+  if (typeof Peer === 'undefined') { net.role = null; toast('通信ライブラリ(PeerJS)を読み込めませんでした。ネット接続を確認してください'); return render(); }
+  openHostPeer(rid(5));
+}
+function openHostPeer(code) {
+  net.code = code; net.status = '部屋を準備中…'; hostBroadcast();
+  const peer = new Peer(PREFIX + code, peerOpts());
+  net.peer = peer;
+  peer.on('open', () => { net.status = '友達を待っています'; hostBroadcast(); });
+  peer.on('connection', conn => {
+    conn.on('data', msg => hostReceive(conn, msg));
+    conn.on('close', () => { for (const t in H.members) if (H.members[t].conn === conn) { H.members[t].online = false; H.members[t].conn = null; } hostBroadcast(); });
+    conn.on('error', () => { /* close で処理 */ });
+  });
+  peer.on('disconnected', () => { net.status = 'シグナリングサーバーから切断。再接続中…'; render(); try { peer.reconnect(); } catch (e) { /* 無視 */ } });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { peer.destroy(); openHostPeer(rid(5)); return; }
+    net.status = '通信エラー: ' + e.type; render();
+  });
+}
+function hostReceive(conn, msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.t === 'hello') {
+    const token = String(msg.token || '').slice(0, 40); if (!token) return;
+    const name = String(msg.name || 'ゲスト').slice(0, 16);
+    const old = H.members[token];
+    if (old && old.conn && old.conn !== conn) { try { old.conn.close(); } catch (e) { /* 無視 */ } }
+    H.members[token] = { name, online: true, conn };
+    conn.token = token;
+    hostBroadcast(); return;
+  }
+  const token = conn.token; if (!token) return;
+  if (msg.t === 'cmd') { const e = hostCommand(token, msg.seat | 0, msg.cmd); if (e) conn.send({ t: 'err', msg: e }); }
+  if (msg.t === 'cancel') { const e = hostCancel(token, msg.seat | 0); if (e) conn.send({ t: 'err', msg: e }); }
+}
+function controls(token, seat) { return H.lobby && H.lobby.seats[seat] && H.lobby.seats[seat].ctrl === token; }
+function hostCommand(token, seat, cmd) {
+  if (!H.game) return 'ゲームが始まっていません';
+  if (!controls(token, seat)) return 'その席は操作できません';
+  if (!cmd || typeof cmd !== 'object') return 'コマンドが不正です';
+  const before = JSON.stringify(H.game);
+  const wasPending = !!H.game.pending;
+  const work = JSON.parse(before);
+  let e;
+  try { e = R.apply(work, seat, cmd); } catch (ex) { console.error(ex); e = '処理中にエラーが起きました: ' + ex.message; }
+  if (e) return e;
+  if (!wasPending) { H.history.push(before); if (H.history.length > 40) H.history.shift(); }
+  H.game = work; autosave(); hostBroadcast(); return null;
+}
+function hostCancel(token, seat) {
+  if (!H.game || !H.game.pending) return '取り消す行動がありません';
+  if (H.game.pending.seat !== seat || !controls(token, seat)) return 'その行動は取り消せません';
+  if (!H.history.length) return '取り消せません';
+  H.game = JSON.parse(H.history.pop()); autosave(); hostBroadcast(); return null;
+}
+function hostUndo() {
+  if (!H.history.length) return toast('戻せる手がありません');
+  H.game = JSON.parse(H.history.pop()); H.game.log.push({ r: H.game.round, m: '(ホストが1手戻しました)' });
+  autosave(); hostBroadcast();
+}
+function autosave() { if (H.game) store.set('miko_autosave', JSON.stringify({ game: H.game, lobby: H.lobby, at: Date.now() })); }
+function seatsOf(token) { return H.lobby ? H.lobby.seats.map((s, i) => (s.ctrl === token ? i : -1)).filter(i => i >= 0) : []; }
+function membersList() { return Object.entries(H.members).map(([token, m]) => ({ token, name: m.name, online: m.online, self: !!m.self })); }
+function payloadFor(token) {
+  let game = null;
+  if (H.game) {
+    const seats = H.game.over ? H.game.seats.map(p => p.i) : seatsOf(token);
+    game = R.viewFor(H.game, seats);
+    if (game.log.length > 150) game.log = game.log.slice(-150);
+  }
+  return { t: 'sync', lobby: H.lobby, members: membersList(), game, canUndo: H.history.length > 0, code: net.code, you: token };
+}
+function hostBroadcast() {
+  for (const [token, m] of Object.entries(H.members)) {
+    if (m.self || !m.conn || !m.online) continue;
+    try { m.conn.send(payloadFor(token)); } catch (e) { /* 送信失敗は無視 */ }
+  }
+  view = payloadFor(myToken); render();
+}
+function hostStart() {
+  const L = H.lobby;
+  const n = L.duo ? 4 : L.count;
+  const seats = L.seats.slice(0, n);
+  if (seats.some(s => !s.ctrl)) return toast('操作する人が決まっていない席があります');
+  const chosen = seats.map(s => s.char).filter(c => c !== 'random');
+  if (new Set(chosen).size !== chosen.length) return toast('同じキャラクターが選ばれています');
+  const pool = R.CHAR_IDS.filter(c => !chosen.includes(c)).sort(() => Math.random() - 0.5);
+  const chars = seats.map(s => (s.char === 'random' ? pool.pop() : s.char));
+  L.seats = seats;
+  H.game = R.createGame({ duo: L.duo, seats: chars.map(c => ({ char: c })) });
+  H.history = []; autosave(); hostBroadcast();
+}
+function hostLoad(data) {
+  if (!data || !data.game || !data.game.seats) return toast('セーブデータが読めません');
+  H.game = data.game; H.history = [];
+  const n = H.game.seats.length;
+  H.lobby = { duo: H.game.duo, count: n, seats: H.game.seats.map((p, i) => {
+    const old = data.lobby && data.lobby.seats && data.lobby.seats[i];
+    const ctrl = old && H.members[old.ctrl] ? old.ctrl : myToken;
+    return { ctrl, char: p.char };
+  }) };
+  hostBroadcast(); toast('再開しました。席の割り当てを確認してください');
+}
+
+// ---------------- 参加者 ----------------
+function startClient(code) {
+  const name = myName(); store.set('miko_name', name);
+  code = code.trim().toUpperCase(); if (!code) return toast('ルームコードを入れてください');
+  if (typeof Peer === 'undefined') return toast('通信ライブラリ(PeerJS)を読み込めませんでした。ネット接続を確認してください');
+  net.role = 'client'; net.code = code; net.status = '接続中…'; view = null; render();
+  const peer = new Peer(peerOpts());
+  net.peer = peer;
+  peer.on('open', () => connectToHost());
+  peer.on('error', e => {
+    net.status = e.type === 'peer-unavailable' ? '部屋が見つかりません(コード違い、またはホストが閉じています)' : '通信エラー: ' + e.type;
+    render();
+  });
+}
+function connectToHost() {
+  const conn = net.peer.connect(PREFIX + net.code, { reliable: true, serialization: 'json' });
+  net.hostConn = conn;
+  const timer = setTimeout(() => { if (!conn.open) { net.status = 'つながりません。通信環境によってはP2P接続できないことがあります(設定でTURNサーバーを追加できます)'; render(); } }, 15000);
+  conn.on('open', () => { clearTimeout(timer); net.status = '接続しました'; conn.send({ t: 'hello', name: myName(), token: myToken }); render(); });
+  conn.on('data', msg => {
+    if (!msg) return;
+    if (msg.t === 'sync') { view = msg; render(); }
+    if (msg.t === 'err') toast(msg.msg);
+  });
+  conn.on('close', () => { net.status = 'ホストとの接続が切れました'; render(); });
+}
+function sendCmd(seat, cmd, keepUi) {
+  if (net.role === 'host') { const e = hostCommand(myToken, seat, cmd); if (e) toast(e); else { if (!keepUi) resetUi(); render(); } return; }
+  if (!net.hostConn || !net.hostConn.open) return toast('ホストに接続していません');
+  net.hostConn.send({ t: 'cmd', seat, cmd }); if (!keepUi) resetUi();
+}
+function sendCancel(seat) {
+  if (net.role === 'host') { const e = hostCancel(myToken, seat); if (e) toast(e); return; }
+  if (net.hostConn && net.hostConn.open) net.hostConn.send({ t: 'cancel', seat });
+}
+function resetUi() { ui.passAsk = null; ui.sel = null; ui.bless = null; ui.blessPay = 0; ui.offer = null; ui.pray3 = null; }
+
+// ---------------- 描画 ----------------
+function render() {
+  const app = $('#app');
+  if (!net.role) { app.innerHTML = startScreen() + (ui.panel === 'pack' ? packDialog() : '') + '<div id="toast" class="toast"></div>'; return; }
+  if (!view || !view.game) { app.innerHTML = lobbyScreen() + (ui.panel === 'pack' ? packDialog() : '') + '<div id="toast" class="toast"></div>'; return; }
+  app.innerHTML = gameScreen();
+  const lg = $('#log'); if (lg) lg.scrollTop = lg.scrollHeight;
+}
+
+function startScreen() {
+  const ice = store.get('miko_ice') || '';
+  const hasAuto = !!store.get('miko_autosave');
+  return `<div class="center card">
+    <h1>最後の巫女 <small>オンライン卓</small></h1>
+    <label>名前 <input id="nameInput" maxlength="16" value="${esc(store.get('miko_name') || '')}"></label>
+    <div class="row"><button data-a="host">部屋を作る</button></div>
+    <div class="row"><input id="codeInput" maxlength="5" placeholder="ルームコード" style="width:8em;text-transform:uppercase"> <button data-a="join">参加する</button></div>
+    <div class="row"><button class="sub" data-a="local">ひとりで試す(通信なし・全席を自分で操作)</button></div>
+    <div class="row"><button class="sub" data-a="packDlg">画像パック(${pack.loaded ? '読み込み済み' : '未読み込み'})</button> <span class="note">実物の画像で表示したいとき</span></div>
+    ${hasAuto ? '<p class="note">前回ホストしたゲームは、部屋を作ったあとロビーから復元できます。</p>' : ''}
+    <details><summary>接続設定(つながらないとき)</summary>
+      <p class="note">TURNサーバーを使う場合は、RTCIceServer の配列をJSONで入れてください。参加者全員が同じ設定にする必要はありませんが、つながらない人の側に入れてください。</p>
+      <textarea id="iceInput" rows="4" placeholder='[{"urls":"turn:example.com:3478","username":"u","credential":"p"}]'>${esc(ice)}</textarea>
+      <button class="sub" data-a="saveIce">保存</button>
+    </details>
+  </div>`;
+}
+
+function lobbyScreen() {
+  const isHost = net.role === 'host';
+  if (!view) return `<div class="center card"><h2>参加中…</h2><p>${esc(net.status)}</p><button data-a="leave">戻る</button></div>`;
+  const L = view.lobby; const n = L.duo ? 4 : L.count;
+  const mem = view.members;
+  const memName = t => { const m = mem.find(x => x.token === t); return m ? m.name : '(未割り当て)'; };
+  const seatLabel = i => (L.duo ? ['A・1番手', 'B・2番手', 'B・3番手', 'A・4番手'][i] : '');
+  const rows = L.seats.slice(0, n).map((s, i) => `<tr>
+      <td><span class="dot" style="background:${HEX[R.SEAT_COLORS[i]]}"></span>${R.SEAT_CNAME[R.SEAT_COLORS[i]]} ${seatLabel(i)}</td>
+      <td>${isHost ? `<select data-a="seatCtrl" data-i="${i}"><option value="">(未割り当て)</option>${mem.map(m => `<option value="${esc(m.token)}" ${m.token === s.ctrl ? 'selected' : ''}>${esc(m.name)}${m.online ? '' : '(切断)'}</option>`).join('')}</select>` : esc(memName(s.ctrl))}</td>
+      <td>${isHost ? `<select data-a="seatChar" data-i="${i}"><option value="random">ランダム</option>${R.CHAR_IDS.map(c => `<option value="${c}" ${c === s.char ? 'selected' : ''}>${R.CHARS[c].name}</option>`).join('')}</select>` : (s.char === 'random' ? 'ランダム' : R.CHARS[s.char].name)}</td>
+    </tr>`).join('');
+  const auto = isHost && store.get('miko_autosave');
+  return `<div class="center card wide">
+    <h2>ロビー</h2>
+    <p>ルームコード: <b class="code">${esc(view.code || net.code)}</b> <span class="note">${esc(net.status)}</span></p>
+    ${isHost && net.peer ? `<p>招待リンク: <code>${esc(inviteUrl())}</code> <button class="sub" data-a="copyLink">コピー</button></p><p class="note">このリンクを友達に送ってください(開くとルームコードが入った状態になります)。</p>` : ''}
+    ${!isHost ? '<p class="note">ホストが開始するのを待っています。</p>' : ''}
+    <h3>参加者</h3><ul>${mem.map(m => `<li>${m.online ? '🟢' : '⚪'} ${esc(m.name)}${m.self ? '(ホスト)' : ''}</li>`).join('')}</ul>
+    ${isHost ? `<div class="row">人数:
+      <select data-a="mode"><option value="3" ${!L.duo && L.count === 3 ? 'selected' : ''}>3人</option><option value="4" ${!L.duo && L.count === 4 ? 'selected' : ''}>4人</option><option value="duo" ${L.duo ? 'selected' : ''}>2人(タッグ戦:1人2キャラ)</option></select></div>` : ''}
+    <table class="seats"><tr><th>席(色)</th><th>操作する人</th><th>キャラクター</th></tr>${rows}</table>
+    ${L.duo ? '<p class="note">2人用:Aの人が赤と緑、Bの人が青と黄を操作する形にしてください(手番順はA→B→B→A)。</p>' : '<p class="note">手番順は開始時にランダムで決まります。ひとりで全席を操作してテストすることもできます。</p>'}
+    ${isHost ? `<div class="row"><button data-a="start">ゲーム開始</button>
+      <label class="filebtn">セーブから再開<input type="file" accept=".json" data-a="loadFile"></label>
+      ${auto ? '<button class="sub" data-a="restore">前回のゲームを復元</button>' : ''}</div>` : ''}
+    <div class="row"><button class="sub" data-a="packDlg">画像パック(${pack.loaded ? '読み込み済み' : '未読み込み'})</button> <button class="sub" data-a="leave">退出</button></div>
+  </div>`;
+}
+
+// ---- 盤面 ----
+// 座標は実物の盤面写真(3410x2377px)に合わせてある。画像パックがあれば写真をそのまま背景に敷き、なければ自前で描く
+const BW = 3410, BH = 2377, SQ3 = Math.sqrt(3);
+const HB = { cx: 1711, cy: 1187, s: 123.7 };
+function hexXY(k) { const [q, r] = R.parse(k); return [HB.cx + HB.s * SQ3 * (q + r / 2), HB.cy + HB.s * 1.5 * r]; }
+function ttXY(i) { // 時間トラック(左端のはしご):0が上、1〜11が右列を下へ、12が下、13〜23が左列を上へ
+  i = ((i % 24) + 24) % 24;
+  if (i === 0) return [460, 349];
+  if (i === 12) return [446, 2057];
+  if (i < 12) return [539, 502 + (i - 1) * 141.4];
+  return [376, 502 + (23 - i) * 141.4];
+}
+function vpXY(v) { // 得点トラック(外周):0が左上、時計回り
+  v = ((v % 100) + 100) % 100;
+  if (v <= 30) return [101 + v * 107.5, 92];
+  if (v < 50) return [3327, 197.5 + (v - 31) * 109.9];
+  if (v <= 80) return [3327 - (v - 50) * 107.5, 2295];
+  return [101, 2176 - (v - 81) * 109.9];
+}
+function roundXY(n) { return [1344 + (n - 1) * 185.6, 245]; }
+function hexPts(x, y, s) { return Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 180 * (60 * i - 30); return (x + s * Math.cos(a)).toFixed(1) + ',' + (y + s * Math.sin(a)).toFixed(1); }).join(' '); }
+const LVFILL = ['#ebe4d0', '#2f4a37', '#2d3b4c', '#41202a'];
+const STARCOL = ['', '#ffffff', '#f2d14b', '#ff4d4d'];
+let BASE = null;
+function boardBase() { // 変化しない部分(自前描画)
+  if (BASE) return BASE;
+  const o = [];
+  o.push(`<defs><radialGradient id="bgG" cx="50%" cy="50%" r="65%"><stop offset="0" stop-color="#3a4a3a"/><stop offset="1" stop-color="#1c241d"/></radialGradient></defs>`);
+  o.push(`<rect width="${BW}" height="${BH}" fill="#d9cfb8"/><rect x="155" y="146" width="${BW - 310}" height="${BH - 292}" fill="url(#bgG)"/>`);
+  for (let v = 0; v < 100; v++) {
+    const [x, y] = vpXY(v); const cls = [0, 30, 50, 80].includes(v) ? 'cor' : v % 5 === 0 ? 'five' : '';
+    o.push(`<rect x="${x - 50}" y="${y - 50}" width="100" height="100" class="vpc ${cls}"/><text x="${x}" y="${y + 18}" class="vpn ${cls}">${v}</text>`);
+  }
+  const tpath = [0, ...Array.from({ length: 11 }, (_, i) => i + 1), 12, ...Array.from({ length: 11 }, (_, i) => 13 + i), 0].map(i => ttXY(i).map(n => n.toFixed(0)).join(',')).join(' ');
+  o.push(`<polyline points="${tpath}" class="ttline"/>`);
+  for (let i = 0; i < 24; i++) { const [x, y] = ttXY(i); o.push(`<circle cx="${x}" cy="${y}" r="${i === 0 ? 62 : 50}" class="ttc${i === 0 ? ' zero' : ''}"/><text x="${x}" y="${y + 19}" class="ttn${i === 0 ? ' zero' : ''}">${i}</text>`); }
+  for (const k of R.ALL_KEYS) {
+    const [x, y] = hexXY(k); const lv = cellLvOf(k);
+    o.push(`<polygon points="${hexPts(x, y, HB.s - 5)}" fill="${LVFILL[lv]}" class="hexbg"/>`);
+    if (lv === 0) o.push(`<text x="${x}" y="${y - 30}" class="honsha">本社</text>`);
+    else o.push(`<text x="${x}" y="${y + 100}" class="stars" fill="${STARCOL[lv]}">${'★'.repeat(lv)}</text>`);
+    if (R.CARD_CELLS.has(k)) o.push(cardIcon(x - 70, y - 62, 0.8));
+  }
+  // 凡例(右上)・紫置き場・加護カード置き場
+  const lg = ['移動で吸収するとき', '赤青黄 1 / 紫 3 パワー', '自分の分社→本社 1', '建立 ★+0 ★★+6 ★★★+9', '建立点 ★1 ★★3 ★★★5', '分社ボーナス(最多)', '準備:信仰+1 終了時:5点', '救世主 5点'];
+  o.push(`<rect x="2800" y="185" width="430" height="${lg.length * 56 + 40}" rx="18" class="lgbox"/>`);
+  lg.forEach((t, i) => o.push(`<text x="2822" y="${245 + i * 56}" class="lgt${i % 2 === 0 && i < 6 ? ' b' : ''}">${t}</text>`));
+  o.push(`<rect x="2850" y="1205" width="370" height="400" rx="20" class="slotbox"/><polygon points="${hexPts(3035, 1385, 110)}" fill="${TOK.P}" stroke="#222" stroke-width="8"/><text x="3035" y="1570" class="lgt c">紫の穢れ(無限)</text>`);
+  o.push(`<rect x="2850" y="1665" width="370" height="510" rx="20" class="slotbox"/>${cardIcon(2965, 1760, 2.6)}<text x="3035" y="2135" class="lgt c">加護カード(無限)</text>`);
+  BASE = o.join('');
+  return BASE;
+}
+function cellLvOf(k) { const [q, r] = R.parse(k); const g = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)); if (g === 0) return 0; if (g < 4) return 1; return [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]].some(([a, b]) => q === a * 4 && r === b * 4) ? 3 : 2; }
+function cardIcon(x, y, sc) { return `<g transform="translate(${x},${y}) scale(${sc})"><rect width="54" height="76" rx="8" class="cardicon"/><circle cx="27" cy="42" r="12" fill="none" stroke="#555" stroke-width="4"/></g>`; }
+function boardSvg(g, hl) {
+  const o = [pack.board ? `<image href="${pack.board}" x="0" y="0" width="${BW}" height="${BH}" preserveAspectRatio="none"/>` : boardBase()];
+  // 日(ラウンド)
+  for (let n = 1; n <= 5; n++) { const [x, y] = roundXY(n); o.push(`<circle cx="${x}" cy="${y}" r="74" class="rnd${n === Math.min(g.round, 5) ? ' cur' : ''}${pack.board ? ' onimg' : ''}"/>${pack.board ? '' : `<text x="${x}" y="${y + 28}" class="rndt">${R.KANJI[n]}</text>`}`); }
+  // マス
+  for (const k of R.ALL_KEYS) {
+    const c = g.cells[k]; const [x, y] = hexXY(k); const h = hl[k];
+    o.push(`<g class="cell${h ? ' hl hl-' + h.kind : ''}" data-k="${k}"><title>${esc(cellTitle(g, k))}</title><polygon class="hit" points="${hexPts(x, y, HB.s - 8)}"/>
+      ${c.shrine !== null ? shrineIcon(x, y - 6, HEX[g.seats[c.shrine].color]) : ''}
+      ${tokenChips(c, x, c.shrine !== null ? y + 64 : y)}
+      ${h && h.label ? `<text x="${x}" y="${y - 58}" class="hllabel">${esc(h.label)}</text>` : ''}</g>`);
+  }
+  // 巫女マーカー
+  const byCell = {};
+  for (const p of g.seats) (byCell[p.pos] = byCell[p.pos] || []).push(p);
+  const cur = g.pending ? g.pending.seat : R.currentSeat(g);
+  for (const [k, ps] of Object.entries(byCell)) {
+    const [x, y] = hexXY(k);
+    ps.forEach((p, idx) => {
+      const ox = ps.length > 1 ? (idx - (ps.length - 1) / 2) * 62 : 0; const oy = k === R.CENTER ? 62 : 30;
+      o.push(`<g class="pawn${p.i === cur ? ' cur' : ''}"><circle cx="${x + ox}" cy="${y + oy}" r="38" fill="${HEX[p.color]}"/><text x="${x + ox}" y="${y + oy + 16}" class="pawnt">${R.CHARS[p.char].short[0]}</text></g>`);
+    });
+  }
+  // 時間マーカー(同じ場所では、後から来た人ほど外側=先に動く)
+  const byT = {};
+  for (const p of g.seats) { const t = p.clock >= 120 ? 'end' : p.clock % 24; (byT[t] = byT[t] || []).push(p); }
+  for (const [t, ps] of Object.entries(byT)) {
+    ps.sort((a, b) => a.stamp - b.stamp);
+    const i = t === 'end' ? 0 : +t; const [x, y] = ttXY(i);
+    const dir = (i >= 13) ? -1 : 1;
+    ps.forEach((p, idx) => {
+      const cx = x + dir * (78 + idx * 50), cy = y + (t === 'end' ? 70 : 0);
+      o.push(`<circle cx="${cx}" cy="${cy}" r="26" fill="${HEX[p.color]}" class="tmark${p.clock >= 120 ? ' done' : ''}${p.i === cur ? ' cur' : ''}"><title>${esc(R.seatName(g, p.i) + ' 時間' + (p.clock >= 120 ? '終了' : t))}</title></circle>`);
+    });
+  }
+  // 得点マーカー
+  const byV = {};
+  for (const p of g.seats) (byV[p.vp % 100] = byV[p.vp % 100] || []).push(p);
+  for (const [v, ps] of Object.entries(byV)) {
+    const [x, y] = vpXY(+v);
+    ps.forEach((p, idx) => {
+      const ox = (idx % 2 ? 1 : -1) * 22, oy = (idx < 2 ? -1 : 1) * 22;
+      o.push(`<circle cx="${x + ox}" cy="${y + oy}" r="24" fill="${HEX[p.color]}" class="vmark"><title>${esc(R.seatName(g, p.i) + ' ' + p.vp + '点')}</title></circle>${p.vp >= 100 ? `<text x="${x + ox}" y="${y + oy + 9}" class="vm100">+</text>` : ''}`);
+    });
+  }
+  o.push(`<g class="bagline"><rect x="${HB.cx - 300}" y="2125" width="600" height="84" rx="42"/><text x="${HB.cx}" y="2183">盤上の穢れ ${R.boardTokens(g)}個</text></g>`);
+  return `<svg id="board" viewBox="0 0 ${BW} ${BH}">${o.join('')}</svg>`;
+}
+function cellTitle(g, k) {
+  const c = g.cells[k];
+  const lv = c.lv === 0 ? '本社' : 'レベル' + c.lv + 'マス';
+  const t = R.COLORS.filter(x => c[x]).map(x => R.CNAME[x] + c[x]).join(' ');
+  return lv + (c.card ? '(加護カード)' : '') + (t ? ' 穢れ: ' + t : '') + (c.shrine !== null ? ' 分社: ' + R.seatName(g, c.shrine) : '');
+}
+function tokenChips(c, x, y) {
+  const list = R.COLORS.filter(t => c[t] > 0);
+  if (!list.length) return '';
+  const w = 68; const x0 = x - (list.length - 1) * w / 2;
+  return list.map((t, i) => {
+    const cx = x0 + i * w;
+    return `<polygon points="${hexPts(cx, y + 4, 32)}" fill="${TOK[t]}" class="tok"/>${c[t] > 1 ? `<text x="${cx}" y="${y + 20}" class="tokn">${c[t]}</text>` : ''}`;
+  }).join('');
+}
+// 鳥居の形(100x100の枠に描く)
+const TORII = '<path d="M6 20 Q50 10 94 20 L92 31 Q50 23 8 31 Z"/><rect x="15" y="31" width="70" height="7"/><rect x="17" y="49" width="66" height="8"/><rect x="25" y="31" width="10" height="62"/><rect x="65" y="31" width="10" height="62"/><rect x="45" y="38" width="10" height="11"/>';
+// 分社マーカー(丸型・鳥居マーク)。盤面のマス中央に大きく置く
+function shrineIcon(x, y, col, r) {
+  r = r || 82; const sc = r * 1.3 / 100;
+  return `<g class="shr"><circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/><g fill="#fff" transform="translate(${x - 50 * sc},${y - 48 * sc}) scale(${sc})">${TORII}</g></g>`;
+}
+// HTMLの中に置く分社チップ
+function shrineChip(col, cls) { return `<svg viewBox="0 0 100 100" class="shrchip ${cls || ''}"><circle cx="50" cy="50" r="45" fill="${col}" stroke="#fff" stroke-width="6"/><g fill="#fff" transform="translate(18,19) scale(.64)">${TORII}</g></svg>`; }
+
+// ---- ゲーム画面 ----
+function mySeats() { return view.lobby.seats.map((s, i) => (s.ctrl === view.you ? i : -1)).filter(i => i >= 0); }
+function gameScreen() {
+  const g = view.game;
+  const mine = mySeats();
+  const cur = R.currentSeat(g);
+  const acting = g.pending ? g.pending.seat : cur;
+  const myTurn = acting !== null && mine.includes(acting);
+  if (ui.lastActing !== acting || ui.lastTurn !== g.turnNo) { ui.lastActing = acting; ui.lastTurn = g.turnNo; ui.viewSeat = null; ui.sel = null; resetUi(); }
+  const shown = ui.viewSeat !== null && ui.viewSeat !== undefined ? ui.viewSeat : (myTurn ? acting : (mine[0] !== undefined ? mine[0] : (acting !== null ? acting : 0)));
+  const hl = {};
+  if (myTurn && g.pending) {
+    const pd = g.pending;
+    if (pd.kind === 'move') for (const o of R.moveOptions(g)) { if (o.type === 'purge' && hl[o.to]) continue; hl[o.to] = { kind: o.type, label: '-' + o.cost }; }
+    if (pd.kind === 'kclear') for (const k of R.NEIGH[g.seats[pd.seat].pos]) hl[k] = { kind: 'kclear', label: '消' };
+    if (pd.kind === 'kbuild') for (const k of R.kbuildOptions(g)) hl[k] = { kind: 'kbuild', label: '建' };
+  }
+  // 日の終わりの発表:新しい発表が来たら1ページ目から開く
+  // 啓示カードの公開発表:開いた時点までのものは出さず、その後の公開を全員に大きく出す
+  const revMax = (g.reveals || []).reduce((m, x) => Math.max(m, x.no), 0);
+  if (ui.annSeen === undefined || ui.annSeen > revMax) ui.annSeen = revMax;
+  const anns = g.over ? [] : (g.reveals || []).filter(x => x.no > ui.annSeen && !x.fin);
+  // 初めて見るゲーム(新しいゲーム・開き直し・途中参加)では、すでにある発表は自動では開かない
+  const repKey = g.report ? (g.gid || '') + ':' + g.report.no : null;
+  if (ui.repGid !== (g.gid || '')) { ui.repGid = g.gid || ''; ui.repSeen = repKey; ui.repOpen = false; }
+  if (repKey && !g.over && ui.repSeen !== repKey) { ui.repSeen = repKey; ui.repPage = 0; ui.repOpen = true; }
+  const repOn = g.report && ui.repOpen && !g.over;
+  if (repOn && !Object.keys(hl).length) Object.assign(hl, reportHl(g));
+  const isHost = net.role === 'host';
+  return `
+  <header>
+    <b>最後の巫女</b> <span class="code">${esc(view.code || '')}</span> <span class="note">${esc(net.status)}</span>
+    <span class="sp"></span>
+    ${isHost ? `<button class="sub" data-a="undo" ${view.canUndo ? '' : 'disabled'}>1手戻す</button><button class="sub" data-a="seatsDlg">席の割り当て</button><button class="sub" data-a="save">セーブ</button>` : ''}
+    ${g.report && !g.over ? `<button class="sub" data-a="repOpen">${R.KANJI[g.report.day]}日目の終わりの発表</button>` : ''}
+    <button class="sub" data-a="packDlg">画像パック${pack.loaded ? '(使用中)' : ''}</button>
+    <button class="sub" data-a="help">遊び方</button>
+  </header>
+  <main class="game">
+    <section class="boardcol">
+      ${boardSvg(g, hl)}
+      <details class="logbox" ${ui.logOpen ? 'open' : ''}><summary data-a="logToggle">記録(ログ)</summary><div id="log" class="log">${g.log.map(l => `<div>${esc(l.m)}</div>`).join('')}</div></details>
+    </section>
+    <section class="sidecol">
+      ${statusBar(g, acting, myTurn)}
+      ${repOn ? reportBox(g) : ''}
+      ${g.over ? '' : revNoticeBox(g, mine)}
+      ${myTurn && g.pending ? pendingPanel(g, acting) : ''}
+      ${seatTabs(g, shown, acting, mine)}
+      ${charBoard(g, shown, myTurn && !g.pending && shown === acting, mine)}
+    </section>
+  </main>
+  ${anns.length ? announceBox(g, anns) : ''}
+  ${g.over && !ui.hideResult ? resultBox(g) : ''}
+  ${ui.panel === 'help' ? helpBox() : ''}
+  ${ui.panel === 'seats' && isHost ? seatsDialog() : ''}
+  ${ui.panel === 'pack' ? packDialog() : ''}
+  <div id="toast" class="toast"></div>`;
+}
+function ctrlName(i) { const s = view.lobby.seats[i]; const m = view.members.find(x => x.token === (s && s.ctrl)); return m ? m.name : '未割り当て'; }
+function dayTime(p) { return p.clock >= 120 ? '終了' : `${R.KANJI[Math.floor(p.clock / 24) + 1] || ''}日目 ${p.clock % 24}`; }
+function statusBar(g, acting, myTurn) {
+  const day = R.KANJI[Math.min(g.round, 5)];
+  let msg;
+  if (g.over) msg = `ゲーム終了 <button class="sub" data-a="showResult">結果を見る</button>`;
+  else if (acting === null) msg = '処理中…';
+  else {
+    const who = `<b style="color:${HEX[g.seats[acting].color]}">${R.seatName(g, acting)}</b>(${esc(ctrlName(acting))})`;
+    if (myTurn && g.pending) msg = `${who} の行動中 — 下の案内に従ってください`;
+    else if (myTurn) msg = `${who} の手番です。キャラボードの<b>行動表</b>から行動を選んでください`;
+    else msg = `${who} の手番です${g.pending ? '(行動の途中)' : ''}`;
+  }
+  return `<div class="status${myTurn ? ' mine' : ''}"><span class="day">${day}日目</span> ${msg}</div>`;
+}
+function seatTabs(g, shown, acting, mine) {
+  return `<div class="tabs">${g.seats.map(p => `<button class="tab${p.i === shown ? ' on' : ''}" data-a="viewSeat" data-i="${p.i}" style="--pc:${HEX[p.color]}">
+    <span class="dot" style="background:${HEX[p.color]}"></span>${R.CHARS[p.char].short}${mine.includes(p.i) ? '<small>(自分)</small>' : ''}${p.i === acting ? ' <span class="turnmark">手番</span>' : ''}
+    <span class="tabinfo">${p.vp}点・${dayTime(p)}</span></button>`).join('')}</div>`;
+}
+
+// ---- キャラボード(実物の個人ボードの配置を再現。行動表がそのまま行動ボタン) ----
+const ACT_ROWS = [['move', '移動'], ['build', '建立'], ['bless', '加護'], ['pray', '祈祷'], ['offer', '奉納']];
+const PRAY_SHORT = { 1: '浄化1<br>紫→袋3', 2: '紫浄化<br>信仰+1', 3: '浄化∞<br>社返却', 4: 'カード<br>信仰+3', 5: '2点' };
+const GEM = c => `<i class="gem" style="background:${TOK[c]}"></i>`;
+// 体内の穢れを1個ずつ並べる(紫は重さ3なので少し大きく)
+function bodyToks(p) { return R.COLORS.flatMap(c => Array.from({ length: p.body[c] }, () => `<span class="btok${c === 'P' ? ' pp' : ''}" style="background:${TOK[c]}" title="${R.CNAME[c]}"></span>`)).join(''); }
+function charBoard(g, si, canAct, mine) {
+  const p = g.seats[si]; const ch = R.CHARS[p.char];
+  const isMine = mine.includes(si);
+  const img = pack.chars[p.char] || {};
+  const faith = Array.from({ length: 10 }, (_, i) => `<span class="fc${p.faith === i + 1 ? ' on' : ''}${p.faith > i ? ' past' : ''}">${i + 1}</span>`).join('');
+  const purg = R.COLORS.map(c => `<div class="prow">${Array.from({ length: R.PUR_CAP }, (_, i) => `<span class="ps${p.pur[c] > i ? ' on' : ''}" style="--tc:${TOK[c]}"></span>`).join('')}</div>`).join('');
+  const body = bodyToks(p) || '<span class="note">なし</span>';
+  const torii = Array.from({ length: p.cap }, (_, i) => `<span class="torii${p.stock > i ? ' on' : ''}" title="${p.stock > i ? '分社チップあり(建立に使える)' : '空き(加護を得ると、加護マスの分社チップがここへ移る)'}">${p.stock > i ? shrineChip(HEX[p.color]) : '⛩'}</span>`).join('');
+  const crest = img.card && p.possess <= 0 ? `<img src="${img.card}" class="ccimg">` : img.card2 && p.possess > 0 ? `<img src="${img.card2}" class="ccimg">` : `<div class="crestmark" style="background:${HEX[p.color]}">${ch.short[0]}</div>`;
+  const headHtml = `<div class="cbh"><span class="nm">${R.SEAT_CNAME[p.color]}・${ch.name}</span><small>${esc(ctrlName(si))}${g.duo ? ' / チーム' + (p.team === 0 ? 'A' : 'B') : ''}</small>
+      <span class="sp"></span><span class="big">${p.vp}<small>点</small></span><span class="big">${dayTime(p)}</span></div>`;
+  if (pack.cal && img.board) return charBoardImg(g, si, canAct, isMine, headHtml);
+  return `<div class="cb" style="--pc:${HEX[p.color]}">
+    ${headHtml}
+    <div class="cbbody">
+      <div class="cbl">
+        <div class="lbl">信仰値</div><div class="faith">${faith}</div>
+        <div class="cbrow">
+          <div class="crest">${crest}<div class="cname">${ch.short}ノ加護</div><div class="cstart">${esc(ch.start)}</div>
+            ${p.possess > 0 ? `<div class="possess">神が憑依中<br>残り <b>${p.possess}</b> 回</div>` : ''}</div>
+          <div class="cbcol">
+            <div class="heart" title="耐性値:体内の穢れの重さ(赤青黄1・紫${pWeightLabel(p)})の上限"><span class="hv">♥${R.tolerance(p)}</span><div>体内 ${body}</div><div class="note">重さ ${R.bodyWeight(p)} / ${R.tolerance(p)}</div></div>
+            <div class="lbl">浄化済(各色5まで)</div><div class="pgrid">${purg}</div>
+          </div>
+        </div>
+        <div class="lbl">分社置き場</div><div class="toriis">${torii}</div>
+        ${actionTable(g, si, canAct)}
+      </div>
+      <div class="cbr">${blessGrid(g, si, canAct)}
+        ${cardsHtml(g, p, isMine)}
+      </div>
+    </div>
+  </div>`;
+}
+function cardsHtml(g, p, isMine) {
+  const one = pack.cardBless ? `<img src="${pack.cardBless}" class="mcardimg">` : '<span class="mcard">◯</span>';
+  return `<div class="cards"><span class="lbl">加護カード</span> ${p.cards ? Array.from({ length: Math.min(p.cards, 8) }, () => one).join('') + (p.cards > 8 ? '…' : '') + ` ${p.cards}枚` : 'なし'}</div>
+    <div class="lbl">啓示カード</div><div class="revs">${revCards(g, p, isMine)}</div>`;
+}
+// 画像パックのキャラボード写真の上に、駒やボタンを重ねて描く(位置は make_pack.py で測った割合)
+function charBoardImg(g, si, canAct, isMine, headHtml) {
+  const p = g.seats[si]; const C = pack.cal; const img = pack.chars[p.char];
+  const a = (pack.adj && pack.adj[p.char]) || [1, 1, 0, 0];
+  const X = v => ((v * a[0] + a[2]) * 100).toFixed(2) + '%', Y = v => ((v * a[1] + a[3]) * 100).toFixed(2) + '%';
+  const Wd = d => (d * a[0] * 100).toFixed(2) + '%', Hd = d => (d * a[1] * 100).toFixed(2) + '%';
+  const rect = (x0, y0, x1, y1, cls, attrs, inner) => `<div class="ov ${cls}" style="left:${X(x0)};top:${Y(y0)};width:${Wd(x1 - x0)};height:${Hd(y1 - y0)}" ${attrs || ''}>${inner || ''}</div>`;
+  const dot = (cx, cy, r, cls, style, inner, attrs) => `<div class="ovc ${cls}" style="left:${X(cx)};top:${Y(cy)};width:${Wd(2 * r)};${style || ''}" ${attrs || ''}>${inner || ''}</div>`;
+  const o = [];
+  // 信仰値
+  const [fx, fy] = C.faith[p.faith - 1]; o.push(dot(fx, fy, C.faithR * 1.05, 'faithm', `--pc:${HEX[p.color]}`, '', `title="信仰値 ${p.faith}"`));
+  // 浄化済
+  const P = C.pur;
+  R.COLORS.forEach((c, ri) => { for (let j = 0; j < p.pur[c]; j++) o.push(dot(P[0] + (P[2] - P[0]) * (j + .5) / 5, P[1] + (P[3] - P[1]) * (ri + .5) / 4, (P[2] - P[0]) / 13, 'tokc', `background:${TOK[c]}`)); });
+  o.push(rect(P[0], P[1], P[2], P[3], 'info', `title="浄化済 ${R.COLORS.map(c => R.CNAME[c] + p.pur[c]).join(' ')}(各色5まで)"`));
+  // 体内(耐性のハート欄)
+  const Hh = C.heart; const body = bodyToks(p);
+  o.push(rect(Hh[0], Hh[1], Hh[2], Hh[3], 'heartov', `title="体内の穢れ(重さ ${R.bodyWeight(p)} / 耐性 ${R.tolerance(p)})"`, `<div class="hb">${body}</div><div class="hw">重さ${R.bodyWeight(p)}/${R.tolerance(p)}</div>`));
+  // 分社置き場
+  const T = p.cap === 4 ? C.torii4 : C.torii3;
+  T.forEach(([x, y], i) => { if (p.stock > i) o.push(dot(x, y, C.toriiR * .95, 'shrov', '', shrineChip(HEX[p.color]), 'title="分社チップ(建立に使える)"')); });
+  // キャラクターカード(実物と同じく家紋の欄に置く。憑依中は裏面)
+  const Cr = C.crest; const ccard = p.possess > 0 && img.card2 ? img.card2 : img.card;
+  if (ccard) o.push(rect(Cr[0], Cr[1], Cr[2], Cr[3], 'ccov', `title="${esc(R.CHARS[p.char].name + ':' + R.CHARS[p.char].start)}"`,
+    `<img src="${ccard}">${p.possess > 0 ? `<div class="possb">神が憑依中 残り<b>${p.possess}</b>回</div>` : ''}`));
+  // 行動表
+  ACT_ROWS.forEach(([act], ri) => [1, 2, 3, 4, 5].forEach(l => {
+    const st = actState(g, si, canAct, act, l);
+    o.push(rect(C.actX[l - 1], C.actY[ri], C.actX[l], C.actY[ri + 1], `actov${canAct ? (st.e ? ' dis' : ' ok') : ''}${st.sel ? ' sel' : ''}`, actAttrs(st, act, l), canAct && !st.e && st.t !== null ? `<span class="at">⏱${st.t}</span>` : ''));
+  }));
+  // 加護表
+  const selL = canAct && ui.sel && ui.sel.act === 'bless' ? ui.sel.level : null;
+  const card = ui.useCard && selL > 1 && p.possess <= 0;
+  R.COLORS.forEach((c, ci) => [1, 2, 3, 4, 5].forEach(l => {
+    if (l > p.owned[c].length) return;
+    const got = p.owned[c][l - 1];
+    const cand = selL === l && !got && !R.blessSlotCheck(g, si, c, l, l) && !R.timeCheck(g, si, l, card);
+    const sel = cand && ui.bless && ui.bless.c === c && ui.bless.l === l;
+    const [x0, x1] = C.blessX[ci], [y0, y1] = C.blessY[l - 1];
+    o.push(rect(x0, y0, x1, y1, `blov${cand ? ' cand' : ''}${sel ? ' sel' : ''}`, `${cand ? `data-a="blessSel" data-c="${c}" data-l="${l}"` : ''} title="${esc(R.CNAME[c] + 'の加護' + R.KANJI[l] + ':' + R.blessText(p.char, c, l))}"`,
+      got ? '' : `<div class="ovc shrov" style="left:50%;top:50%;width:46%">${shrineChip(HEX[p.color])}</div>`));
+  }));
+  return `<div class="cb img" style="--pc:${HEX[p.color]}">${headHtml}
+    <div class="cbimgwrap"><img src="${img.board}" class="cbimg">${o.join('')}</div>
+    <div class="cbunder"><div class="cbu1">${actOpts(g, si, canAct)}${actFooter(g, si, canAct)}<div class="note">${esc(R.CHARS[p.char].name)}:${esc(R.CHARS[p.char].start)}${canAct ? '' : ' ・ 行動表は手番のときに押せます'}</div></div>
+    <div class="cbu2"><div>${cardsHtml(g, p, isMine)}</div></div></div>
+  </div>`;
+}
+function pWeightLabel(p) { return p.char === 'fushimi' && p.owned.R[3] ? 1 : p.char === 'ise' && p.owned.R[3] ? 2 : 3; }
+function revCards(g, p, isMine) {
+  return p.rev.map((r, idx) => {
+    if (!r.id) return '<div class="rcard back" title="未公開">啓示</div>';
+    const d = R.REVS[r.id];
+    const can = isMine && !g.over && !r.done && !r.notice && R.revAvailable(g, p.i, idx);
+    return `<div class="rcard${r.done ? ' done' : ''}${r.notice ? ' notice' : ''}"><div class="rn">${d.n} <b>${d.vp}</b>点</div><div class="rt">${esc(d.t)}</div>${r.done ? '<div class="rs">公開済</div>' : can ? `<button class="mini" data-a="revReveal" data-si="${p.i}" data-idx="${idx}">公開する</button>` : '<div class="rs">未公開</div>'}</div>`;
+  }).join('');
+}
+function actCellLabel(p, act, l) {
+  if (act === 'move') return '' + (R.MOVE_POW[l] + R.suwaBonus(p));
+  if (act === 'build') return l === 5 ? '∞' : '' + R.BUILD_POW[l];
+  if (act === 'bless') return R.KANJI[l];
+  if (act === 'pray') return PRAY_SHORT[l];
+  return R.OFFER_N[l] + '個';
+}
+function actState(g, si, canAct, act, l) {
+  const p = g.seats[si]; const card = ui.useCard && l > 1 && p.possess <= 0;
+  const e = canAct ? actErr(g, si, act, l, card) : 'あなたの手番ではありません';
+  return { e, t: R.timeCost(p, l, card), sel: !!(ui.sel && ui.sel.act === act && ui.sel.level === l) };
+}
+function actAttrs(st, act, l) { return st.e ? `title="${esc(st.e)}"` : `data-a="actSel" data-act="${act}" data-level="${l}" title="クリックで選ぶ"`; }
+function actOpts(g, si, canAct) {
+  if (!canAct) return '';
+  const p = g.seats[si];
+  return `<div class="actopts">${p.possess > 0 ? `<span class="poss">神が憑依中:どの行動も時間+1(残り${p.possess}回)</span>` :
+    `<label><input type="checkbox" data-a="useCard" ${ui.useCard ? 'checked' : ''} ${p.cards ? '' : 'disabled'}> 加護カードを使う(${p.cards}枚:Lv2〜4の時間-1、EXが可能)</label>`}
+    ${R.actionAllowedAt(g, si) ? '' : '<div class="note">⛩の行動(加護・祈祷・奉納)は本社か自分の分社のマスでのみ</div>'}</div>`;
+}
+function actFooter(g, si, canAct) {
+  if (!canAct) return '';
+  const p = g.seats[si]; const passOk = !(g.round === 5 && p.clock + 4 > 120);
+  if (ui.passAsk) {
+    const msg = ui.passAsk === 'pass' ? '本当に何もせず本社へ戻りますか?(時間+4、加護カードは使えません)' : '本当に残りの手番をすべてスキップして本社へ戻りますか?';
+    return `${actDetail(g, si)}<div class="passrow confirm"><b>${msg}</b><button class="danger" data-a="passYes">はい、戻る</button><button class="sub" data-a="passNo">やめる</button></div>`;
+  }
+  return `${actDetail(g, si)}<div class="passrow"><button class="sub" data-a="passAsk" data-k2="pass" ${passOk ? '' : 'disabled'}>何もしない(時間+4・本社へ戻る)</button>${g.round === 5 ? '<button class="sub" data-a="passAsk" data-k2="passAll">残りの手番をすべてスキップ</button>' : ''}</div>`;
+}
+function actionTable(g, si, canAct) {
+  const p = g.seats[si];
+  const head = [1, 2, 3, 4, 5].map(l => `<th>${l === 5 ? '<span class="ex">EX</span>' : '<span class="clk">' + l + '</span>'}</th>`).join('');
+  const rows = ACT_ROWS.map(([act, name]) => `<tr><th class="an">${['bless', 'pray', 'offer'].includes(act) ? '<span class="tor">⛩</span>' : ''}${name}</th>${[1, 2, 3, 4, 5].map(l => {
+    const st = actState(g, si, canAct, act, l);
+    return `<td class="ac${act === 'pray' ? ' pr' : ''}${l === 5 ? ' exc' : ''}${st.e ? ' dis' : ' ok'}${st.sel ? ' sel' : ''}" ${actAttrs(st, act, l)}><span class="av">${actCellLabel(p, act, l)}</span>${canAct && st.t !== null && !st.e ? `<span class="at">⏱${st.t}</span>` : ''}</td>`;
+  }).join('')}</tr>`).join('');
+  return `<div class="lbl">行動表 <span class="note">(上の数字=かかる時間。${canAct ? '明るいマスを押すと選べます' : '手番のときに押せます'})</span></div>
+    ${actOpts(g, si, canAct)}
+    <table class="acts"><tr><th></th>${head}</tr>${rows}</table>
+    ${actFooter(g, si, canAct)}`;
+}
+function actErr(g, si, act, l, card) {
+  const e = R.actionCheck(g, si, act, l, card); if (e) return e;
+  if (act === 'pray') { const ok = prayOpts(g.seats[si], l).some(o => !R.prayCheck(g, si, l, o.opt, o.arg)); return ok ? null : '今できる祈祷がありません'; }
+  return null;
+}
+function prayOpts(p, l) {
+  const simple = { 2: [{ opt: 'A' }, { opt: 'B' }], 4: [{ opt: 'A' }, { opt: 'B' }], 5: [{ opt: 'A' }] };
+  if (l === 1) return [{ opt: 'A', arg: ['R', 'B', 'Y'].find(c => p.body[c] > 0 && p.pur[c] < R.PUR_CAP) || 'R' }, { opt: 'B' }];
+  if (l === 3) return [{ opt: 'A', arg: Object.fromEntries(R.COLORS.map(c => [c, (p.body[c] > 0 && p.pur[c] < R.PUR_CAP) ? 1 : 0])) }, { opt: 'B' }];
+  return simple[l];
+}
+function blessGrid(g, si, canAct) {
+  const p = g.seats[si];
+  const selL = canAct && ui.sel && ui.sel.act === 'bless' ? ui.sel.level : null;
+  const card = ui.useCard && selL > 1 && p.possess <= 0;
+  const hdr = R.COLORS.map(c => {
+    const n = p.owned[c].filter(Boolean).length;
+    const scale = c === 'P' ? '' : `<div class="bscale">${[0, 1, 2, 4, 6, 10].map((v, i) => `<span class="${n === i ? 'on' : ''}" title="${i}個取得で終了時${v}点">${v}</span>`).join('')}</div>`;
+    return `<th class="bhd" style="--tc:${TOK[c]}">${R.CNAME[c]}ノ加護${scale}</th>`;
+  }).join('');
+  const rows = [1, 2, 3, 4, 5].map(l => `<tr><th class="blv"><div class="bk">${R.KANJI[l]}</div><div class="note">信仰${R.FAITH_REQ[l]}</div></th>${R.COLORS.map(c => {
+    if (l > p.owned[c].length) return `<td class="bcell offer">${offerTableHtml()}</td>`;
+    const got = p.owned[c][l - 1];
+    const cand = selL === l && !got && !R.blessSlotCheck(g, si, c, l, l) && !R.timeCheck(g, si, l, card);
+    const sel = ui.bless && ui.bless.c === c && ui.bless.l === l && selL === l;
+    return `<td class="bcell${got ? ' got' : ''}${cand ? ' cand' : ''}${sel ? ' sel' : ''}" style="--tc:${TOK[c]}" ${cand ? `data-a="blessSel" data-c="${c}" data-l="${l}"` : ''} title="${esc(R.CNAME[c] + 'の加護' + R.KANJI[l] + ':' + R.blessText(p.char, c, l) + '(信仰値' + R.FAITH_REQ[l] + '以上・' + R.CNAME[c] + l + '個)')}">
+      <div class="gems">${Array.from({ length: l }, () => GEM(c)).join('')}${got ? '' : shrineChip(HEX[p.color], 'onslot')}</div><div class="bt2">${esc(R.blessText(p.char, c, l))}</div></td>`;
+  }).join('')}</tr>`).join('');
+  return `<table class="bless"><tr><th></th>${hdr}</tr>${rows}</table>`;
+}
+function offerTableHtml() { return `<div class="otitle">奉納得点表</div><div class="ot">赤青黄 同色3個→2点 / 5個→5点<br>(余り2個で1点)<br>紫 1個2 / 2個5 / 3個9点</div>`; }
+
+// ---- 選んだ行動の詳細 ----
+function actDetail(g, si) {
+  const s = ui.sel; if (!s) return '<div class="detail note">行動表から行動を選んでください。</div>';
+  const p = g.seats[si]; const l = s.level; const card = ui.useCard && l > 1 && p.possess <= 0;
+  const t = R.timeCost(p, l, card);
+  const head = `<div class="dh">【${ACT_ROWS.find(x => x[0] === s.act)[1]}】${R.LVNAME(l)}(時間+${t}${card ? '・加護カード使用' : ''})</div>`;
+  const cancel = '<button class="sub" data-a="selClear">やめる</button>';
+  if (s.act === 'build') {
+    const bc = R.buildCheck(g, si, l);
+    const c = g.cells[p.pos];
+    return `<div class="detail">${head}現在地(${'★'.repeat(c.lv)}マス)に分社を建てます。必要パワー ${bc.need} / このレベルの建立パワー ${l === 5 ? '∞' : R.BUILD_POW[l]}。+${R.BUILD_VP[c.lv]}点${c.card ? '、加護カード+1' : ''}
+      <div class="drow"><button data-a="go">建立する</button>${cancel}</div></div>`;
+  }
+  if (s.act === 'bless') {
+    let body = '<div class="note">右の加護表で、光っている加護を選んでください。</div>';
+    if (ui.bless && ui.bless.l === l) {
+      const { c } = ui.bless; const opts = R.blessPayOptions(g, si, c, l);
+      body = `<div><b style="color:${TOK[c]}">${R.CNAME[c]}の加護${R.KANJI[l]}</b>:${esc(R.blessText(p.char, c, l))}</div>
+        <div>支払い:${opts.map((o, i) => `<label class="pay"><input type="radio" name="bpay" data-a="blessPay" value="${i}" ${i === ui.blessPay ? 'checked' : ''}> ${esc(o.desc)}</label>`).join(' ')}</div>
+        <div class="drow"><button data-a="go">加護を得る</button>${cancel}</div>`;
+    } else body += `<div class="drow">${cancel}</div>`;
+    return `<div class="detail">${head}${body}</div>`;
+  }
+  if (s.act === 'pray') {
+    const b = (opt, label, arg, extra) => {
+      const e = R.prayCheck(g, si, l, opt, arg);
+      return `<div class="popt"><button class="lv" data-a="go" data-opt="${opt}" ${e ? `disabled title="${esc(e)}"` : ''}>${label}</button>${extra || ''}${e ? ` <span class="note">${esc(e)}</span>` : ''}</div>`;
+    };
+    let body = '';
+    if (l === 1) {
+      const c1 = ['R', 'B', 'Y'].map(c => `<option value="${c}" ${ui.pray1 === c ? 'selected' : ''}>${R.CNAME[c]}(体内${p.body[c]}・浄化済${p.pur[c]})</option>`).join('');
+      body = b('A', '体内の穢れを1個浄化', ui.pray1, ` <select data-a="pray1">${c1}</select>`) + b('B', '浄化済の紫1個を使い、袋から3個を浄化済に');
+    }
+    if (l === 2) body = b('A', '体内の紫を1個浄化') + b('B', '信仰値+1');
+    if (l === 3) {
+      if (!ui.pray3) ui.pray3 = { R: p.body.R, B: p.body.B, Y: p.body.Y, P: p.body.P };
+      for (const c of R.COLORS) ui.pray3[c] = Math.max(0, Math.min(ui.pray3[c], p.body[c], R.PUR_CAP - p.pur[c]));
+      const c3 = R.COLORS.map(c => `${R.CNAME[c]}<input type="number" min="0" max="${p.body[c]}" value="${ui.pray3[c]}" data-a="pray3" data-c="${c}" class="num">`).join(' ');
+      body = b('A', '体内の穢れを好きな数だけ浄化', ui.pray3, '<br>' + c3) + b('B', '分社置き場の分社チップを1枚箱に戻す');
+    }
+    if (l === 4) body = b('A', '加護カードを1枚得る') + b('B', '信仰値+3');
+    if (l === 5) body = b('A', '勝利点2点');
+    return `<div class="detail">${head}${body}<div class="drow">${cancel}</div></div>`;
+  }
+  if (s.act === 'offer') {
+    const hy = p.char === 'hikawa' && p.owned.Y[3];
+    if (!ui.offer) ui.offer = { pur: { R: 0, B: 0, Y: 0, P: 0 }, body: { R: 0, B: 0, Y: 0, P: 0 } };
+    const o = ui.offer;
+    for (const c of R.COLORS) { o.pur[c] = Math.min(o.pur[c], p.pur[c]); o.body[c] = Math.min(o.body[c], p.body[c]); }
+    const inputs = R.COLORS.map(c => `${R.CNAME[c]}<input type="number" class="num" min="0" max="${p.pur[c]}" value="${o.pur[c]}" data-a="offerN" data-src="pur" data-c="${c}">`).join(' ');
+    const binputs = hy ? '<br>吸収済(2個まで):' + R.COLORS.map(c => `${R.CNAME[c]}<input type="number" class="num" min="0" max="${p.body[c]}" value="${o.body[c]}" data-a="offerN" data-src="body" data-c="${c}">`).join(' ') : '';
+    const cnt = {}; let total = 0;
+    for (const c of R.COLORS) { cnt[c] = o.pur[c] + o.body[c]; total += cnt[c]; }
+    const score = R.offerScore(p, cnt);
+    const e = total < 1 ? '奉納する穢れを選んでください' : R.offerCheck(g, si, l, o);
+    return `<div class="detail">${head}このレベルで奉納できるのは${R.OFFER_N[l]}個まで。<br>浄化済:${inputs}${binputs}
+      <div class="drow"><button data-a="go" ${e ? 'disabled' : ''}>${total}個を奉納(+${score}点)</button>${cancel} ${e && total ? `<span class="note">${esc(e)}</span>` : '<span class="note">得点は一番高くなる組み合わせで自動計算</span>'}</div></div>`;
+  }
+  return '';
+}
+// ---- 日の終わりの発表(終了フェイズ→準備フェイズの処理を、ルールブックの順に1ページずつ) ----
+const REP_PAGES = ['① 穢れの侵食', '② 穢れの変質', '③ 分社による自動浄化', '④ 日付・分社ボーナス', '⑤ 途中経過'];
+function seatTag(g, i) { const p = g.seats[i]; return `<span class="stag" style="--pc:${HEX[p.color]}">${esc(R.seatName(g, i))}</span>`; }
+function tokRow(list) { return list.map(t => `<span class="rtok" style="background:${TOK[t]}" title="${R.CNAME[t]}"></span>`).join(''); }
+function reportHl(g) {
+  const rp = g.report, hl = {};
+  if (ui.repPage === 0) for (const [k, a] of Object.entries(rp.inv)) hl[k] = { kind: 'rep', label: '+' + (a.R + a.B + a.Y) };
+  if (ui.repPage === 1) for (const [k, n] of Object.entries(rp.trans)) hl[k] = { kind: 'rep2', label: '紫+' + n };
+  if (ui.repPage === 2) for (const k of R.ALL_KEYS) if (g.cells[k].shrine !== null) hl[k] = { kind: 'rep3', label: '' };
+  return hl;
+}
+function reportBox(g) {
+  const rp = g.report, pg = ui.repPage || 0;
+  let body = '';
+  if (pg === 0) {
+    const cells = Object.values(rp.inv); const sum = { R: 0, B: 0, Y: 0 };
+    cells.forEach(a => R.RBY.forEach(c => { sum[c] += a[c]; }));
+    const tot = sum.R + sum.B + sum.Y;
+    body = `<p>穢れ袋から、レベル1マスに1個、レベル2・3マスに2個ずつ置きました。<br><span class="note">分社のあるマス・紫があるマス・穢れが5個以上のマス・巫女がいるマスには置きません。</span></p>
+      <p class="big">${cells.length}マスに 計${tot}個(${R.RBY.filter(c => sum[c]).map(c => R.CNAME[c] + sum[c]).join(' ') || 'なし'})</p>
+      ${rp.refill ? '<p class="note">途中で穢れ袋が空になったので、置き終えたマスを先に変質させて袋に戻し、続きを置きました。</p>' : ''}
+      <p class="note">盤面の光っているマスが、今回穢れが置かれたマスです。</p>`;
+  } else if (pg === 1) {
+    const ent = Object.entries(rp.trans); const n = ent.reduce((t, [, v]) => t + v, 0);
+    body = `<p>赤・青・黄がそろったマスは、1組ずつ袋に戻して紫の穢れ1個に変わります。</p>
+      <p class="big">${n ? ent.length + 'マスで 紫' + n + '個 が生まれました' : '変質はありませんでした'}</p>${n ? '<p class="note">盤面の光っているマスが変質したマスです。</p>' : ''}`;
+  } else if (pg === 2) {
+    body = `<p>時間トラックの順(プレイ順)に、分社の数だけ穢れ袋から引いて浄化済にします。<span class="note">浄化済が5個ある色は袋に戻します。</span></p>
+      <ol class="replist">${rp.purify.map(x => `<li>${seatTag(g, x.i)} 分社${x.n}社 → ${x.n ? (x.got.length ? '浄化済に ' + tokRow(x.got) : '') + (x.back.length ? ` <span class="note">上限で袋へ</span> ${tokRow(x.back)}` : '') + (!x.got.length && !x.back.length ? '袋が空で引けず' : '') : '<span class="note">分社がないのでなし</span>'}</li>`).join('')}</ol>`;
+  } else if (pg === 3) {
+    body = `<p>日付マーカーを <b>${R.KANJI[rp.next]}日目</b> に進めました。</p>
+      <p>準備フェイズ:分社が一番多い人は信仰値+1(同数なら全員)。</p>
+      <table class="reptab"><tr><th></th><th>分社</th><th></th></tr>${rp.order.map(i => `<tr><td>${seatTag(g, i)}</td><td>${rp.counts[i]}社</td><td>${rp.bonus.includes(i) ? '<b class="ok">信仰値+1</b>' : ''}</td></tr>`).join('')}</table>
+      ${rp.max === 0 ? '<p class="note">分社を建てた人がいないので、ボーナスはありません。</p>' : ''}`;
+  } else {
+    const st = rp.standing.slice().sort((a, b) => b.vp - a.vp);
+    body = `<p>${R.KANJI[rp.day]}日目終了時点</p>
+      <table class="reptab"><tr><th>順位</th><th></th><th>勝利点</th><th>信仰値</th><th>分社</th><th>浄化済</th></tr>${st.map(x => `<tr><td>${st.findIndex(y => y.vp === x.vp) + 1}位</td><td>${seatTag(g, x.i)}</td><td><b>${x.vp}</b>点</td><td>${x.faith}</td><td>${x.shrines}</td><td>${x.pur}</td></tr>`).join('')}</table>
+      <p>${R.KANJI[rp.next]}日目の手番順:${rp.order.map(i => seatTag(g, i)).join(' → ')}</p>`;
+  }
+  const dots = REP_PAGES.map((t, i) => `<button class="repdot${i === pg ? ' on' : ''}" data-a="repPage" data-p="${i}">${t}</button>`).join('');
+  return `<div class="repbox"><div class="rephd"><b>${R.KANJI[rp.day]}日目の終わり</b><span class="sp"></span><button class="mini sub" data-a="repClose">閉じる</button></div>
+    <div class="repdots">${dots}</div><h4>${REP_PAGES[pg]}</h4><div class="repbody">${body}</div>
+    <div class="drow">${pg > 0 ? `<button class="sub" data-a="repPage" data-p="${pg - 1}">◀ 前へ</button>` : ''}${pg < REP_PAGES.length - 1 ? `<button data-a="repPage" data-p="${pg + 1}">次へ ▶</button>` : `<button data-a="repClose">確認した</button>`}</div></div>`;
+}
+
+function announceBox(g, anns) {
+  const items = anns.map(x => {
+    const p = g.seats[x.i], d = R.REVS[x.id];
+    return `<div class="annitem" style="--pc:${HEX[p.color]}"><div class="annwho">${esc(R.seatName(g, x.i))}<small>(${esc(ctrlName(x.i))})</small></div>
+      <div class="annhead">啓示を達成!</div><div class="annname">${esc(d.n)}</div><div class="anntext">${esc(d.t)}</div><div class="annvp">+${d.vp}点</div></div>`;
+  }).join('');
+  return `<div class="overlay ann" data-a="annClose" data-bg="1"><div class="card annbox">${items}<button data-a="annClose">閉じる</button></div></div>`;
+}
+
+function revNoticeBox(g, mine) {
+  const out = [];
+  for (const si of mine) g.seats[si].rev.forEach((r, idx) => {
+    if (!r.id || r.done || !r.notice) return;
+    const d = R.REVS[r.id];
+    const head = `<div class="ph">${mine.length > 1 ? R.seatName(g, si) + ':' : ''}啓示「${d.n}」の条件を達成しました(${d.vp}点)</div><div>${esc(d.t)}</div>`;
+    if (ui.revDecline === si + ':' + idx) {
+      const warn = R.EVENT_REVS.includes(r.id)
+        ? 'この条件は後から盤面で確認できません。今公開しない場合、もう一度この条件を達成するまで公開できなくなります。'
+        : '後で公開するには、公開する時点で盤面・個人ボード上で条件を満たしている必要があります。状況が変わると公開できなくなります。';
+      out.push(`<div class="panel revp">${head}<div class="note poss">${warn}</div>
+        <div class="drow"><button data-a="revDeclineYes" data-si="${si}" data-idx="${idx}">それでも公開しない</button> <button class="sub" data-a="revDeclineNo">戻る</button></div></div>`);
+    } else {
+      out.push(`<div class="panel revp">${head}
+        <div class="drow"><button data-a="revReveal" data-si="${si}" data-idx="${idx}">公開する(+${d.vp}点)</button> <button class="sub" data-a="revDecline" data-si="${si}" data-idx="${idx}">公開しない</button></div></div>`);
+    }
+  });
+  return out.join('');
+}
+function pendingPanel(g, si) {
+  const pd = g.pending; const p = g.seats[si];
+  if (pd.kind === 'move') {
+    const opts = R.moveOptions(g);
+    const purges = opts.filter(o => o.type === 'purge');
+    const endErr = R.moveEndCheck(g);
+    const dirName = k => { const [q, r] = R.parse(k); const [pq, pr] = R.parse(p.pos); const d = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]].findIndex(([a, b]) => pq + a === q && pr + b === r); return DIRNAME[d] || k; };
+    return `<div class="panel act"><div class="ph">${pd.main ? '移動中' : '能力による移動中'}:移動パワー 残り <b class="bignum">${pd.power - pd.used}</b> / ${pd.power}</div>
+      <div class="note">盤面の光っているマスをクリックして1歩ずつ進みます(数字=使うパワー)。穢れのあるマスに入ると全部吸収します。0歩で終えてもかまいません。</div>
+      ${purges.length ? `<div>移動せずに祓う:${purges.map(o => `<button class="lv" data-a="purge" data-k="${o.to}">${dirName(o.to)}のマス(-${o.cost})</button>`).join('')}</div>` : ''}
+      <div class="drow"><button data-a="endMove" ${endErr ? `disabled title="${esc(endErr)}"` : ''}>移動を終える</button>
+      <button class="sub" data-a="cancel">この行動を取り消す</button></div>
+      ${endErr ? `<div class="note">${esc(endErr)}</div>` : ''}</div>`;
+  }
+  if (pd.kind === 'kclear') return `<div class="panel act"><div class="ph">紫の加護肆:穢れを消滅させる隣接マスを盤面で選んでください</div><button class="sub" data-a="cancel">この行動を取り消す</button></div>`;
+  if (pd.kind === 'kbuild') return `<div class="panel act"><div class="ph">紫の加護肆:建立するマスを盤面で選んでください(残り${pd.left})</div>
+    <div class="note">時間は進みません。穢れがなく、本社か分社に隣接するマスに建てられます。</div>
+    <div class="drow"><button data-a="kbuildEnd">建立を終える</button> <button class="sub" data-a="cancel">この行動を取り消す</button></div></div>`;
+  return '';
+}
+function resultBox(g) {
+  const res = g.result; if (!res) return '';
+  const rows = res.groups.map((gr, rank) => {
+    const seats = gr.seats.map(i => {
+      const p = g.seats[i]; const sum = {};
+      for (const v of p.vpLog) sum[v.why] = (sum[v.why] || 0) + v.n;
+      return `<div><b style="color:${HEX[p.color]}">${R.seatName(g, i)}</b> ${p.vp}点 <small>${Object.entries(sum).map(([k, v]) => esc(k) + ' ' + v).join(' / ')}</small></div>`;
+    }).join('');
+    return `<div class="resrow${res.winners.includes(gr.team) ? ' win' : ''}">${rank + 1}位 ${gr.vp}点 ${res.winners.includes(gr.team) ? '👑' : ''}${seats}</div>`;
+  }).join('');
+  return `<div class="overlay" data-a="closeResult" data-bg="1"><div class="card wide"><h2>ゲーム終了</h2>${rows}<p class="note">クリックで盤面に戻ります</p><button data-a="closeResultBtn">閉じる</button></div></div>`;
+}
+function seatsDialog() {
+  const L = view.lobby; const mem = view.members;
+  return `<div class="overlay"><div class="card wide"><h3>席の割り当て</h3>
+    ${L.seats.map((s, i) => `<div class="row">${R.seatName(view.game, i)}:<select data-a="seatCtrl" data-i="${i}">${mem.map(m => `<option value="${esc(m.token)}" ${m.token === s.ctrl ? 'selected' : ''}>${esc(m.name)}${m.online ? '' : '(切断)'}</option>`).join('')}</select></div>`).join('')}
+    <p class="note">接続し直した人の席を付け替えたいときに使います。</p><button data-a="closePanel">閉じる</button></div></div>`;
+}
+// ---- 画像パック ----
+// ZIP(無圧縮か deflate)を読み、中の画像をこのブラウザの IndexedDB に保存して使う。ネットには送らない
+async function readZip(buf) {
+  const dv = new DataView(buf); const u8 = new Uint8Array(buf);
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('ZIPファイルではありません');
+  const n = dv.getUint16(eocd + 10, true); let off = dv.getUint32(eocd + 16, true);
+  const out = {}; const dec = new TextDecoder();
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) throw new Error('ZIPの形式が読めません');
+    const method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true);
+    const nlen = dv.getUint16(off + 28, true), xlen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true);
+    const lho = dv.getUint32(off + 42, true);
+    const name = dec.decode(u8.subarray(off + 46, off + 46 + nlen)).split('/').pop();
+    off += 46 + nlen + xlen + clen;
+    if (!name) continue;
+    const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+    const raw = u8.slice(start, start + csize);
+    if (method === 0) out[name] = raw;
+    else if (method === 8) out[name] = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  }
+  return out;
+}
+function idb() { return new Promise((ok, ng) => { const r = indexedDB.open('miko', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); }); }
+async function idbSet(k, v) { const db = await idb(); return new Promise((ok, ng) => { const t = db.transaction('kv', 'readwrite'); v === undefined ? t.objectStore('kv').delete(k) : t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = () => ng(t.error); }); }
+async function idbGet(k) { const db = await idb(); return new Promise((ok, ng) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); }); }
+function clearPack() {
+  for (const u of pack.urls || []) URL.revokeObjectURL(u);
+  Object.assign(pack, { loaded: false, board: null, chars: {}, cal: null, adj: null, cardBless: null, cardBack: null, urls: [] });
+}
+async function applyPack(buf) {
+  const files = await readZip(buf);
+  if (!files['manifest.json'] || !files['board.jpg']) throw new Error('画像パックのZIPではありません(make_pack.py で作ったものを選んでください)');
+  const man = JSON.parse(new TextDecoder().decode(files['manifest.json']));
+  clearPack();
+  const url = n => { if (!files[n]) return null; const u = URL.createObjectURL(new Blob([files[n]], { type: 'image/jpeg' })); pack.urls.push(u); return u; };
+  pack.board = url('board.jpg');
+  for (const c of R.CHAR_IDS) pack.chars[c] = { board: url('cb_' + c + '.jpg'), card: url('cc_' + c + '.jpg'), card2: url('cc2_' + c + '.jpg') };
+  pack.cardBless = url('card_bless.jpg'); pack.cardBack = url('card_back.jpg');
+  pack.cal = man.cal; pack.adj = man.adj; pack.loaded = true;
+}
+async function loadPackFile(f) {
+  try { const buf = await f.arrayBuffer(); await applyPack(buf); await idbSet('pack', buf); toast('画像パックを読み込みました'); }
+  catch (e) { console.error(e); toast('読み込めませんでした: ' + e.message); }
+  render();
+}
+async function removePack() { clearPack(); try { await idbSet('pack', undefined); } catch (e) { /* 無視 */ } toast('画像パックを外しました'); render(); }
+async function restorePack() { try { const buf = await idbGet('pack'); if (buf) { await applyPack(buf); render(); } } catch (e) { console.error(e); } }
+function packDialog() {
+  return `<div class="overlay" data-a="closePanel" data-bg="1"><div class="card wide"><h3>画像パック</h3>
+    <p>盤面とキャラボードを、実物の画像で表示できます。ホストから受け取った <b>miko_pack.zip</b> を選んでください(1回読み込めば、次からはこのブラウザが覚えています)。</p>
+    <p class="note">画像はこのブラウザの中だけで使われ、ほかの人やインターネットには送られません。画像パックがなくても遊べます(その場合は再現した絵で表示します)。ZIPはゲームを持っている仲間内だけで使ってください。</p>
+    <p>状態:<b>${pack.loaded ? '読み込み済み' : '未読み込み'}</b></p>
+    <div class="row"><label class="filebtn">ZIPを選ぶ<input type="file" accept=".zip" data-a="packFile"></label>
+    ${pack.loaded ? '<button class="sub" data-a="packRemove">画像パックを外す</button>' : ''}<button class="sub" data-a="closePanel">閉じる</button></div>
+  </div></div>`;
+}
+function helpBox() {
+  return `<div class="overlay" data-a="closePanel" data-bg="1"><div class="card wide help"><h3>遊び方</h3>
+  <ul>
+  <li>左が盤面です。外周が得点トラック、左端のはしごが時間トラック、上の壱〜伍が今日の日付です。</li>
+  <li>右があなたのキャラボードです。上のタブで他の人のボードも見られます。</li>
+  <li>手番になったら、キャラボードの<b>行動表</b>(移動・建立・加護・祈祷・奉納 × レベル)の明るいマスを押します。押せないマスにカーソルを合わせると理由が出ます。</li>
+  <li>移動:行動表で選ぶとすぐ移動が始まります。盤面の光ったマスを押して1歩ずつ進み、「移動を終える」で確定、「取り消す」で行動前に戻ります。</li>
+  <li>加護:行動表で加護のレベルを選ぶと、右の加護表で取れる加護が光ります。押して支払い方を選びます。</li>
+  <li>終了フェイズ(侵食・変質・自動浄化)、分社ボーナス、最終得点は自動で処理されます。</li>
+  <li>啓示カードの条件を達成すると、公開するかどうかを聞かれます。手番でなくても答えられます。公開しなかったカードは、あとで盤面上で条件を満たしているときにキャラボードの「公開する」から公開できます(1度の移動・1度の奉納・分社ボーナスの条件は後から確認できないため、公開しなかった場合はもう一度達成したときに再び公開を選べます)。ゲーム終了時は、公開できるカードが自動で公開されます。</li>
+  <li>ホストは「1手戻す」で直前の行動を取り消せます。「セーブ」でファイルに保存し、ロビーの「セーブから再開」で続きから遊べます。</li>
+  <li>「画像パック」から、実物の画像を入れたZIPを読み込むと、盤面とキャラボードが実物の絵になります(画像はこのブラウザの中だけで使われ、ネットには送られません)。</li>
+  </ul>
+  <h3>ルールの扱い(ルールブックで確認済み)</h3>
+  <ul>
+  <li>分社ボーナス(準備フェイズ・最終得点)は、分社を1社以上建てている人だけが対象。</li>
+  <li>【移動】アクションは、移動パワーを使わずに(0歩で)終えてもよい。余った移動パワーは消える。</li>
+  <li>加護アクションのレベルは、得る加護マスのレベルと同じ。</li>
+  <li>浄化済の穢れは各色5個まで。5個ある色は浄化できない(祈祷で選べない。袋から引いて浄化する場合は、その穢れは袋に残る)。</li>
+  <li>変質は同じマスに赤青黄が揃うたびに1個ずつ紫に変わる(2組あれば紫2個)。</li>
+  <li>霧島の紫の加護肆:消滅させる隣接マスは穢れがなくても選べる。建立は任意で最大4つ。</li>
+  </ul>
+  <button data-a="closePanel">閉じる</button></div></div>`;
+}
+
+// ---------------- 操作 ----------------
+function useCardFor(si, level) { const p = view.game.seats[si]; return ui.useCard && level > 1 && p.possess <= 0; }
+function curActing() {
+  const g = view && view.game; if (!g) return null;
+  const s = g.pending ? g.pending.seat : R.currentSeat(g);
+  return s !== null && mySeats().includes(s) ? s : null;
+}
+document.addEventListener('click', ev => {
+  const cell = ev.target.closest && ev.target.closest('.cell');
+  if (cell && view && view.game) return onCell(cell.dataset.k);
+  const el = ev.target.closest && ev.target.closest('[data-a]');
+  if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT' && el.type !== 'button') return;
+  if (el.dataset.bg && ev.target !== el) return; // ダイアログの中身のクリックでは閉じない
+  const a = el.dataset.a; const si = curActing();
+  switch (a) {
+    case 'host': return startHost(false);
+    case 'local': return startHost(true);
+    case 'join': return startClient($('#codeInput').value);
+    case 'saveIce': store.set('miko_ice', $('#iceInput').value.trim()); return toast('保存しました');
+    case 'leave': if (net.peer) try { net.peer.destroy(); } catch (e) { /* 無視 */ } net.role = null; view = null; return render();
+    case 'start': return hostStart();
+    case 'restore': { try { hostLoad(JSON.parse(store.get('miko_autosave'))); } catch (e) { toast('復元できませんでした'); } return; }
+    case 'undo': return hostUndo();
+    case 'save': return saveFile();
+    case 'help': ui.panel = 'help'; return render();
+    case 'seatsDlg': ui.panel = 'seats'; return render();
+    case 'closePanel': ui.panel = null; return render();
+    case 'closeResult': case 'closeResultBtn': ui.hideResult = true; return render();
+    case 'copyLink': { const u = inviteUrl(); try { navigator.clipboard.writeText(u); toast('招待リンクをコピーしました'); } catch (e) { toast(u); } return; }
+    case 'actSel': {
+      const act = el.dataset.act, level = +el.dataset.level;
+      if (si === null) return;
+      if (act === 'move') return sendCmd(si, { t: 'action', act, level, card: useCardFor(si, level) });
+      const keepOffer = act === 'offer' && ui.offer;
+      ui.sel = { act, level }; ui.bless = null; ui.blessPay = 0; if (!keepOffer) ui.offer = null; ui.pray3 = null;
+      return render();
+    }
+    case 'selClear': ui.sel = null; ui.bless = null; return render();
+    case 'blessSel': ui.bless = { c: el.dataset.c, l: +el.dataset.l }; ui.blessPay = 0; return render();
+    case 'go': {
+      if (si === null || !ui.sel) return;
+      const { act, level } = ui.sel; const card = useCardFor(si, level);
+      if (act === 'build') return sendCmd(si, { t: 'action', act, level, card });
+      if (act === 'bless') { if (!ui.bless) return; return sendCmd(si, { t: 'action', act, level, card, c: ui.bless.c, l: ui.bless.l, pay: ui.blessPay }); }
+      if (act === 'pray') { const opt = el.dataset.opt; const arg = level === 1 && opt === 'A' ? ui.pray1 : level === 3 && opt === 'A' ? ui.pray3 : undefined; return sendCmd(si, { t: 'action', act, level, card, opt, arg }); }
+      if (act === 'offer') return sendCmd(si, { t: 'action', act, level, card, use: ui.offer });
+      return;
+    }
+    case 'viewSeat': ui.viewSeat = +el.dataset.i; return render();
+    case 'logToggle': ui.logOpen = !ui.logOpen; return;
+    case 'repOpen': ui.repOpen = true; ui.repPage = 0; return render();
+    case 'repClose': ui.repOpen = false; return render();
+    case 'repPage': ui.repPage = +el.dataset.p; return render();
+    case 'showResult': ui.hideResult = false; return render();
+    case 'packDlg': ui.panel = 'pack'; return render();
+    case 'packRemove': return removePack();
+    case 'passAsk': ui.passAsk = el.dataset.k2; return render();
+    case 'passNo': ui.passAsk = null; return render();
+    case 'passYes': { const t = ui.passAsk; ui.passAsk = null; if (!t) return; return sendCmd(si, { t }); }
+    case 'annClose': ui.annSeen = (view.game.reveals || []).reduce((m, x) => Math.max(m, x.no), 0); return render();
+    case 'endMove': return sendCmd(si, { t: 'endMove' });
+    case 'purge': return sendCmd(si, { t: 'step', to: el.dataset.k, type: 'purge' });
+    case 'kbuildEnd': return sendCmd(si, { t: 'kbuildEnd' });
+    case 'cancel': return sendCancel(si);
+    case 'revReveal': ui.revDecline = null; return sendCmd(+el.dataset.si, { t: 'reveal', rev: +el.dataset.idx }, true);
+    case 'revDecline': ui.revDecline = el.dataset.si + ':' + el.dataset.idx; return render();
+    case 'revDeclineNo': ui.revDecline = null; return render();
+    case 'revDeclineYes': ui.revDecline = null; return sendCmd(+el.dataset.si, { t: 'revDecline', rev: +el.dataset.idx }, true);
+  }
+});
+function onCell(k) {
+  const g = view.game; const si = curActing(); if (si === null || !g.pending) return;
+  const pd = g.pending;
+  if (pd.kind === 'move') {
+    const opts = R.moveOptions(g).filter(o => o.to === k);
+    if (!opts.length) return;
+    const o = opts.find(x => x.type !== 'purge') || opts[0];
+    return sendCmd(si, { t: 'step', to: k, type: o.type });
+  }
+  if (pd.kind === 'kclear' && R.NEIGH[g.seats[si].pos].includes(k)) return sendCmd(si, { t: 'kclear', cell: k });
+  if (pd.kind === 'kbuild' && R.kbuildOptions(g).includes(k)) return sendCmd(si, { t: 'kbuild', cell: k });
+}
+document.addEventListener('change', ev => {
+  const el = ev.target; const a = el.dataset && el.dataset.a; if (!a) return;
+  if (a === 'useCard') { ui.useCard = el.checked; return render(); }
+  if (a === 'packFile') { const f = el.files[0]; if (f) loadPackFile(f); return; }
+  if (a === 'blessPay') { ui.blessPay = +el.value; return; }
+  if (a === 'pray1') { ui.pray1 = el.value; return render(); }
+  if (a === 'pray3') { if (!ui.pray3) return; ui.pray3[el.dataset.c] = Math.max(0, +el.value || 0); return render(); }
+  if (a === 'offerN') { if (!ui.offer) return; ui.offer[el.dataset.src][el.dataset.c] = Math.max(0, +el.value || 0); return render(); }
+  if (net.role !== 'host') return;
+  if (a === 'mode') { const v = el.value; H.lobby.duo = v === 'duo'; H.lobby.count = v === 'duo' ? 4 : +v; return hostBroadcast(); }
+  if (a === 'seatCtrl') { H.lobby.seats[+el.dataset.i].ctrl = el.value || null; return hostBroadcast(); }
+  if (a === 'seatChar') { H.lobby.seats[+el.dataset.i].char = el.value; return hostBroadcast(); }
+  if (a === 'loadFile') {
+    const f = el.files[0]; if (!f) return;
+    f.text().then(t => { try { hostLoad(JSON.parse(t)); } catch (e) { toast('セーブデータが読めません'); } });
+  }
+});
+function saveFile() {
+  const blob = new Blob([JSON.stringify({ game: H.game, lobby: H.lobby })], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  const d = new Date(); a.download = `saigo-miko-${d.getMonth() + 1}-${d.getDate()}-${d.getHours()}${String(d.getMinutes()).padStart(2, '0')}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// URL の #コード で参加欄を埋める
+window.addEventListener('load', () => {
+  render();
+  restorePack();
+  const h = location.hash.replace('#', '').trim();
+  if (h && $('#codeInput')) $('#codeInput').value = h.toUpperCase();
+});
+window.__miko = { H, net, ui, pack, get view() { return view; }, sendCmd, hostCommand, hostBroadcast, myToken }; // デバッグ用
+})();
+
+</script>
+</body>
+</html>
